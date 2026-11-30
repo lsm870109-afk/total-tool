@@ -14,26 +14,63 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 .pill{display:inline-block;padding:2px 7px;border-radius:20px;background:#263d4a;color:#aee2d7;font-size:12px}
 .warning{color:var(--warn)}footer{margin:22px 0;color:var(--muted);font-size:12px}
 </style></head><body><main>
-<h1>NBA Live 06 · FSH Studio</h1><p>PNG 알파 확인과 FSH 텍스처 구조 분석을 위한 독립형 작업 도구 · 초기 버전</p>
+<h1>NBA Live 06 · FSH Studio</h1><p>이미지 배경 제거·알파 생성과 NBA Live 06 FSH 구조 분석을 위한 브라우저 작업 도구</p>
 <div class="grid">
-<section class="panel"><h2>1. PNG 불러오기</h2><div class="drop">투명 PNG 선택<input id="pngFile" type="file" accept="image/png"></div><p id="pngInfo" class="muted">PNG 파일을 선택하면 크기와 알파 채널을 분석합니다.</p><canvas id="preview" width="1" height="1"></canvas></section>
+<section class="panel"><h2>1. PNG 불러오기</h2><div class="drop">PNG/JPG 이미지 선택<input id="pngFile" type="file" accept="image/png,image/jpeg"></div>
+<p id="pngInfo" class="muted">투명 PNG 또는 단색 배경 이미지를 선택하세요.</p>
+<div class="grid">
+<label>배경 제거 방식<br><select id="keyMode"><option value="green">초록색</option><option value="black">검정색</option><option value="magenta">마젠타</option><option value="white">흰색</option><option value="custom">직접 지정</option></select></label>
+<label>직접 지정 색상<br><input id="keyColor" type="color" value="#00ff00"></label>
+<label>제거 강도 <output id="tolVal">45</output><br><input id="tolerance" type="range" min="0" max="180" value="45"></label>
+<label>가장자리 부드럽게 <output id="softVal">25</output><br><input id="softness" type="range" min="0" max="100" value="25"></label>
+</div>
+<p><button id="processBtn" disabled>배경 제거 및 알파 생성</button> <button id="downloadBtn" disabled>투명 PNG 저장</button></p>
+<canvas id="preview" width="1" height="1"></canvas>
+<p id="alphaInfo" class="muted">처리 결과가 여기에 표시됩니다.</p></section>
 <section class="panel"><h2>2. FSH 파일 분석</h2><div class="drop">NBA Live 06 FSH 선택<input id="fshFile" type="file" accept=".fsh,.bin"></div><p id="fshInfo" class="muted">FSH 파일을 선택하면 ShpF 디렉터리를 읽습니다.</p><div id="fshStatus" class="status">대기 중</div></section>
 </div>
 <section class="panel"><h2>텍스처 항목 목록</h2><div style="overflow:auto"><table><thead><tr><th>이름</th><th>포맷 코드</th><th>크기</th><th>밉맵</th><th>오프셋</th><th>항목 크기</th></tr></thead><tbody id="entries"><tr><td colspan="6" class="muted">FSH 파일을 먼저 선택하세요.</td></tr></tbody></table></div></section>
-<section class="panel"><h2>현재 지원 범위</h2><ul><li><span class="pill">작동</span> PNG 불러오기, 투명 픽셀/반투명 픽셀 수 분석</li><li><span class="pill">작동</span> 알려진 ShpF 디렉터리 구조의 항목 목록과 포맷 코드 읽기</li><li><span class="pill">다음 개발 단계</span> 기존 항목 교체용 DXT3/알파 포맷 인코더 및 밉맵 생성</li><li><span class="pill">다음 개발 단계</span> FSH 재구성·저장·바이트 단위 무결성 검사</li></ul><p class="warning">주의: 현재 버전은 분석/검증용입니다. FSH를 수정하거나 저장하지 않으며, 원본 파일에는 변경을 가하지 않습니다.</p></section>
+<section class="panel"><h2>현재 지원 범위</h2><ul><li><span class="pill">작동</span> PNG/JPG 불러오기, 초록·검정·마젠타·흰색·사용자 지정 크로마키 제거</li><li><span class="pill">작동</span> 제거 강도·가장자리 부드러움 조절, 알파 PNG 다운로드</li><li><span class="pill">작동</span> 알려진 ShpF 디렉터리 구조의 항목 목록과 포맷 코드 읽기</li><li><span class="pill">다음 개발 단계</span> 기존 FSH 항목 교체용 DXT3/알파 포맷 인코더 및 밉맵 생성</li><li><span class="pill">다음 개발 단계</span> FSH 재구성·저장·바이트 단위 무결성 검사</li></ul><p class="warning">주의: 현재 버전은 이미지 배경 제거와 FSH 분석까지 지원합니다. FSH 내부 텍스처 교체·저장은 아직 지원하지 않습니다.</p></section>
 <footer>모든 처리는 브라우저 안에서 수행됩니다. 파일은 서버로 업로드되지 않습니다.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
+let sourceImage=null, processedCanvas=null;
+const preview=$('preview');
+function hexRgb(hex){return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]}
+function selectedKey(){const m=$('keyMode').value;return m==='green'?[0,255,0]:m==='black'?[0,0,0]:m==='magenta'?[255,0,255]:m==='white'?[255,255,255]:hexRgb($('keyColor').value)}
+$('tolerance').addEventListener('input',e=>$('tolVal').textContent=e.target.value);
+$('softness').addEventListener('input',e=>$('softVal').textContent=e.target.value);
 $('pngFile').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
- try{
-  const bmp=await createImageBitmap(f);const c=$('preview'),ctx=c.getContext('2d',{willReadFrequently:true});
-  c.width=bmp.width;c.height=bmp.height;ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0);
-  const d=ctx.getImageData(0,0,c.width,c.height).data;let clear=0,semi=0,opaque=0;
-  for(let i=3;i<d.length;i+=4){if(d[i]===0)clear++;else if(d[i]===255)opaque++;else semi++}
-  $('pngInfo').textContent=f.name+' · '+bmp.width+' × '+bmp.height+' · 투명 '+clear.toLocaleString()+' · 반투명 '+semi.toLocaleString()+' · 불투명 '+opaque.toLocaleString();
- }catch(err){$('pngInfo').textContent='PNG 읽기 실패: '+err.message}
+ try{sourceImage=await createImageBitmap(f);preview.width=sourceImage.width;preview.height=sourceImage.height;
+ const ctx=preview.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,preview.width,preview.height);ctx.drawImage(sourceImage,0,0);
+ $('pngInfo').textContent=f.name+' · '+sourceImage.width+' × '+sourceImage.height+' · '+(f.type||'이미지');
+ $('processBtn').disabled=false;$('downloadBtn').disabled=true;processedCanvas=null;
+ $('alphaInfo').textContent='원본 미리보기입니다. 배경 방식과 강도를 선택하고 처리하세요.';
+ }catch(err){$('pngInfo').textContent='이미지 읽기 실패: '+err.message}
+});
+$('processBtn').addEventListener('click',()=>{
+ if(!sourceImage)return;
+ const ctx=preview.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,preview.width,preview.height);ctx.drawImage(sourceImage,0,0);
+ const img=ctx.getImageData(0,0,preview.width,preview.height),d=img.data,key=selectedKey();
+ const tol=Number($('tolerance').value),soft=Number($('softness').value),edge=Math.max(1,soft);
+ let removed=0,partial=0,kept=0;
+ for(let i=0;i<d.length;i+=4){
+  if(d[i+3]===0){removed++;continue}
+  const dist=Math.sqrt((d[i]-key[0])**2+(d[i+1]-key[1])**2+(d[i+2]-key[2])**2);
+  let a=Math.max(0,Math.min(1,(dist-tol)/edge));
+  if(soft===0)a=dist<=tol?0:1;
+  d[i+3]=Math.round(d[i+3]*a);
+  if(d[i+3]===0)removed++;else if(d[i+3]<255)partial++;else kept++;
+ }
+ ctx.putImageData(img,0,0);processedCanvas=document.createElement('canvas');processedCanvas.width=preview.width;processedCanvas.height=preview.height;
+ processedCanvas.getContext('2d').putImageData(img,0,0);
+ $('alphaInfo').textContent='처리 완료 · 제거 '+removed.toLocaleString()+' px · 반투명 '+partial.toLocaleString()+' px · 유지 '+kept.toLocaleString()+' px';
+ $('downloadBtn').disabled=false;
+});
+$('downloadBtn').addEventListener('click',()=>{
+ if(!processedCanvas)return;processedCanvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='fsh_studio_keyed.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png');
 });
 function u32be(v,o){return v.getUint32(o,false)}
 $('fshFile').addEventListener('change',async e=>{
