@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NBA Live EBO 머리 위치 이동 도구</title>
+<style>
+:root{font-family:Arial,'Malgun Gothic',sans-serif;color:#202938;background:#f3f5f8}*{box-sizing:border-box}body{margin:0;padding:22px}.wrap{max-width:850px;margin:auto}.card{background:#fff;border:1px solid #dce2ea;border-radius:13px;padding:18px;margin:14px 0;box-shadow:0 2px 8px #1522380a}h1{font-size:24px;margin:4px 0 8px}h2{font-size:18px;margin:0 0 12px}.muted{color:#697586;font-size:13px;line-height:1.55}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.field{display:flex;flex-direction:column;gap:6px;font-size:13px;color:#526071}input,button{font:inherit;border:1px solid #cbd3df;border-radius:8px;padding:11px;background:white;color:#172033}input[type=file]{width:100%}input[type=number]{width:100%;font-size:18px}button{cursor:pointer;background:#245edb;color:white;border:0;font-weight:700;padding:11px 15px}button.secondary{background:#e9eef8;color:#24416f}button:disabled{opacity:.45;cursor:not-allowed}.row{display:flex;gap:9px;flex-wrap:wrap;align-items:center}.stat{font-size:13px;line-height:1.8;background:#f7f9fc;border-radius:8px;padding:10px;white-space:pre-wrap}.status{padding:9px;border-radius:8px;background:#eef4ff;color:#24416f;font-size:13px}.axis{font-weight:bold}.hint{font-size:12px;color:#718096}@media(max-width:600px){body{padding:10px}.card{padding:13px}.grid{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>NBA Live EBO 머리 위치 이동 도구</h1>
+<p class="muted">기준 얼굴 파일 없이 머리 EBO 하나만 불러와 X/Y/Z 위치를 이동합니다. 정점의 위치와 바운딩 정보만 갱신하며, 본·메시 연결·기타 데이터는 그대로 보존합니다.</p>
+<section class="card"><h2>1. 머리 EBO 파일</h2>
+<label class="field">이동할 머리 EBO 선택<input id="srcFile" type="file" accept=".ebo,.bin"></label>
+<div class="row" style="margin-top:12px"><button id="loadBtn">파일 불러오기</button><span id="status" class="status">EBO 파일을 선택하세요.</span></div>
+<div id="fileInfo" class="stat" style="margin-top:12px">아직 파일을 불러오지 않았습니다.</div></section>
+<section class="card"><h2>2. 좌표축 변환</h2>
+<p class="hint">새 게임 X/Y/Z축에 원본의 어느 축을 연결할지 선택합니다. 기본값은 원본 축 그대로입니다. 축을 바꾸거나 방향을 뒤집으면 정점과 법선 방향도 함께 변환됩니다.</p>
+<div class="grid">
+<label class="field">새 X축 ← 원본<select id="mapX"><option value="0">X</option><option value="1">Y</option><option value="2">Z</option></select><select id="signX"><option value="1">방향 +</option><option value="-1">방향 - (반전)</option></select></label>
+<label class="field">새 Y축 ← 원본<select id="mapY"><option value="1" selected>Y</option><option value="0">X</option><option value="2">Z</option></select><select id="signY"><option value="1">방향 +</option><option value="-1">방향 - (반전)</option></select></label>
+<label class="field">새 Z축 ← 원본<select id="mapZ"><option value="2" selected>Z</option><option value="0">X</option><option value="1">Y</option></select><select id="signZ"><option value="1">방향 +</option><option value="-1">방향 - (반전)</option></select></label>
+</div><div class="row" style="margin-top:10px"><button id="axisResetBtn" class="secondary" type="button">축 변환 초기화</button></div>
+<p class="hint">주의: 축 변환은 머리 메시의 실제 방향 자체를 바꾸는 기능입니다. 기본값을 유지하면 기존 동작과 동일합니다.</p></section>
+<section class="card"><h2>3. 이동할 위치 입력</h2>
+<div class="grid">
+<label class="field"><span class="axis">X 이동</span><input id="ox" type="number" step="0.001" value="0"></label>
+<label class="field"><span class="axis">Y 이동</span><input id="oy" type="number" step="0.001" value="0"></label>
+<label class="field"><span class="axis">Z 이동</span><input id="oz" type="number" step="0.001" value="0"></label>
+</div>
+<p class="hint">양수(+)는 해당 축의 증가 방향, 음수(-)는 반대 방향입니다. 예: X +0.2 / Y -0.1 / Z +0.5</p>
+<div class="row" style="margin-top:12px"><button id="zeroBtn" class="secondary" disabled>중심을 0,0,0으로 자동 보정</button><button id="previewBtn" class="secondary" disabled>이동 결과 계산</button><button id="saveBtn" disabled>새 EBO로 저장</button><button id="resetBtn" class="secondary">이동량 초기화</button></div>
+</section>
+<section class="card"><h2>4. 이동 결과</h2><div id="result" class="stat">파일을 불러온 뒤 이동량을 입력하세요.</div></section>
+<p class="muted">원본 파일은 덮어쓰지 않습니다. 저장 결과는 파일명 뒤에 _moved가 붙습니다. 게임에서 확인 후 위치가 부족하거나 지나치면 이동량을 조절해 다시 원본에서 변환하세요.</p>
+</div>
+<script>
+'use strict';
+let SRC=null,OUT=null;
+const $=id=>document.getElementById(id);
+function view(u){return new DataView(u.buffer,u.byteOffset,u.byteLength)}
+function parseEbo(u8){
+ const d=view(u8);if(u8.length<0x60)throw Error('EBO 파일이 너무 작습니다.');
+ const declared=d.getUint32(8,true),chunksOff=d.getUint32(16,true),stringsOff=d.getUint32(32,true),chunkCount=d.getUint16(36,true),usdCount=d.getUint16(38,true),strCount=d.getUint16(44,true),usdOff=d.getUint32(20,true);
+ if(declared>u8.length||u8.length-declared>16)throw Error('파일 크기 헤더가 일치하지 않습니다.');
+ let pos=stringsOff+4,rel={};for(let k=0;k<strCount;k++){let s='',p=pos;while(p<u8.length&&u8[p]!==0)s+=String.fromCharCode(u8[p++]);if(p>=u8.length)throw Error('문자열 테이블 오류');rel[pos-stringsOff]=s;pos+=s.length+1+((s.length+1)&1)}
+ let usd=[];for(let k=0;k<usdCount;k++)usd.push(rel[d.getUint32(usdOff+k*4,true)]||'');
+ let chunks=[],cur=chunksOff;for(let c=0;c<chunkCount;c++){if(cur+20>u8.length)throw Error('청크 헤더 범위 오류');let tc=d.getUint16(cur+2,true),rt=d.getUint32(cur+4,true),type=d.getUint32(cur+8,true),csz=d.getUint32(cur+16,true);if(csz<20||cur+csz>u8.length)throw Error('청크 크기 오류');let toc=[];for(let t=0;t<tc;t++){let to=cur+rt+t*16,rd=d.getInt32(to+12,true),off=to+rd;if(off<0||off>u8.length)throw Error('TOC 오프셋 오류');toc.push({type:usd[d.getUint16(to+2,true)],count:d.getUint32(to+4,true),off})}chunks.push({type,off:cur,size:csz,toc});cur+=csz}
+ let toc=null;for(const c of chunks)if(c.toc.some(t=>t.type==='PCVertexBuffer'))toc=c.toc;if(!toc)throw Error('PCVertexBuffer 청크를 찾지 못했습니다.');
+ let vb=[],ib=null;for(let i=0;i<toc.length-1;i++){if(toc[i].type==='PCVertexBuffer')vb.push(toc[i+1]);if(toc[i].type==='PCIndexBuffer')ib=toc[i+1]}
+ if(vb.length!==3||!ib)throw Error('지원하는 정점 버퍼 3개와 인덱스 버퍼를 찾지 못했습니다.');
+ let n=vb[0].count/12;if(!Number.isInteger(n)||vb[1].count!==vb[0].count||vb[2].count!==n*8)throw Error('정점 버퍼 길이가 서로 맞지 않습니다.');
+ let geom=chunks[0].toc.find(t=>t.type==='i8'&&t.count===40);if(!geom)throw Error('바운딩 정보(i8)가 없습니다.');
+ let P=new Float32Array(n*3),N=new Float32Array(n*3);for(let j=0;j<n*3;j++){P[j]=d.getFloat32(vb[0].off+j*4,true);N[j]=d.getFloat32(vb[1].off+j*4,true)}
+ return {n,pos:P,nor:N,posOff:vb[0].off,norOff:vb[1].off,bbOff:geom.off,declared};
+}
+
+function bounds(p){let mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];for(let i=0;i<p.length;i+=3)for(let a=0;a<3;a++){const v=p[i+a];if(!Number.isFinite(v))throw Error('좌표에 유효하지 않은 값이 있습니다.');mn[a]=Math.min(mn[a],v);mx[a]=Math.max(mx[a],v)}return{min:mn,max:mx,center:mn.map((v,i)=>(v+mx[i])/2),size:mn.map((v,i)=>mx[i]-v)}}
+function fmt(a){return a.map(x=>x.toFixed(5)).join(', ')}
+function download(data,name){const blob=new Blob([data],{type:'application/octet-stream'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+async function readFile(f){return new Uint8Array(await f.arrayBuffer())}
+async function loadSelectedFile(f){try{if(!f)throw Error('머리 EBO 파일을 선택하세요.');$('status').textContent='파일 읽는 중: '+f.name;$('fileInfo').textContent='선택한 파일: '+f.name+'\n파일 크기: '+f.size.toLocaleString()+' bytes\nEBO 구조를 분석하고 있습니다...';const u=await readFile(f),a=parseEbo(u),b=bounds(a.pos);SRC={name:f.name,u8:u,a};OUT=null;$('previewBtn').disabled=false;$('zeroBtn').disabled=false;$('saveBtn').disabled=true;$('status').textContent='파일 불러오기 완료';$('fileInfo').textContent='파일: '+f.name+'\n정점 수: '+a.n.toLocaleString()+'개\n현재 중심: '+fmt(b.center)+'\n현재 크기: '+fmt(b.size)+'\n현재 최소: '+fmt(b.min)+'\n현재 최대: '+fmt(b.max);$('result').textContent='이동량을 입력하고 [이동 결과 계산]을 누르세요.'}catch(e){$('status').textContent='오류: '+e.message;$('fileInfo').textContent='파일을 읽지 못했습니다.\n'+e.message;SRC=null;OUT=null;$('previewBtn').disabled=$('zeroBtn').disabled=$('saveBtn').disabled=true}}
+$('srcFile').addEventListener('change',e=>{const f=e.target.files&&e.target.files[0];if(f)loadSelectedFile(f);else $('status').textContent='파일 선택이 취소되었습니다.'});
+$('loadBtn').addEventListener('click',()=>loadSelectedFile($('srcFile').files[0]));
+function axisConfig(){const axes=[$('mapX').value,$('mapY').value,$('mapZ').value].map(Number),signs=[$('signX').value,$('signY').value,$('signZ').value].map(Number);if(new Set(axes).size!==3)throw Error('X/Y/Z에 서로 다른 원본 축을 지정하세요.');return{axes,signs}}
+function mappedArray(src,cfg){const out=new Float32Array(src.length);for(let i=0;i<src.length;i+=3)for(let k=0;k<3;k++)out[i+k]=src[i+cfg.axes[k]]*cfg.signs[k];return out}
+$('axisResetBtn').onclick=()=>{$('mapX').value='0';$('mapY').value='1';$('mapZ').value='2';$('signX').value=$('signY').value=$('signZ').value='1';OUT=null;$('saveBtn').disabled=true;$('result').textContent='축 변환을 기본값으로 초기화했습니다. 다시 계산하세요.'};
+$('zeroBtn').onclick=()=>{try{if(!SRC)throw Error('먼저 머리 EBO 파일을 불러오세요.');const cfg=axisConfig(),mapped=mappedArray(SRC.a.pos,cfg),c=bounds(mapped).center;$('ox').value=(-c[0]).toFixed(5);$('oy').value=(-c[1]).toFixed(5);$('oz').value=(-c[2]).toFixed(5);OUT=null;$('saveBtn').disabled=true;$('result').textContent='축 변환 후 중심: '+fmt(c)+'\n자동 보정 이동량: '+fmt(c.map(v=>-v))+'\n[이동 결과 계산]을 눌러 적용하세요.'}catch(e){$('result').textContent='오류: '+e.message}};
+$('previewBtn').onclick=()=>{try{if(!SRC)throw Error('먼저 머리 EBO 파일을 불러오세요.');const cfg=axisConfig(),off=[$('ox').value,$('oy').value,$('oz').value].map(Number);if(off.some(v=>!Number.isFinite(v)))throw Error('X/Y/Z에 유효한 숫자를 입력하세요.');const out=new Uint8Array(SRC.u8),d=view(out),P=mappedArray(SRC.a.pos,cfg),N=mappedArray(SRC.a.nor,cfg),mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];for(let i=0;i<P.length;i+=3){for(let k=0;k<3;k++){const v=P[i+k]+off[k];if(!Number.isFinite(v))throw Error('계산 결과가 유효하지 않습니다.');P[i+k]=v;mn[k]=Math.min(mn[k],v);mx[k]=Math.max(mx[k],v);d.setFloat32(SRC.a.posOff+i*4+k*4,v,true);d.setFloat32(SRC.a.norOff+i*4+k*4,N[i+k],true)}}for(let k=0;k<3;k++){d.setFloat32(SRC.a.bbOff+k*4,mn[k],true);d.setFloat32(SRC.a.bbOff+12+k*4,mx[k],true)}const before=bounds(mappedArray(SRC.a.pos,cfg)),after=bounds(P);OUT=out;$('saveBtn').disabled=false;$('result').textContent='축 대응: 새 X←원본 '+['X','Y','Z'][cfg.axes[0]]+' / 새 Y←원본 '+['X','Y','Z'][cfg.axes[1]]+' / 새 Z←원본 '+['X','Y','Z'][cfg.axes[2]]+'\n부호: '+fmt(cfg.signs)+'\n이동량 (새 X,Y,Z): '+fmt(off)+'\n중심: '+fmt(before.center)+' → '+fmt(after.center)+'\n최소: '+fmt(after.min)+'\n최대: '+fmt(after.max)+'\n정점 수: '+SRC.a.n.toLocaleString()+'개 (변경 없음)\n정점·법선·바운딩 정보 변환 완료.'}catch(e){OUT=null;$('saveBtn').disabled=true;$('result').textContent='오류: '+e.message}};
+$('saveBtn').onclick=()=>{if(!SRC||!OUT)return;download(OUT,SRC.name.replace(/\.ebo$/i,'')+'_moved.ebo')};
+$('resetBtn').onclick=()=>{$('ox').value=$('oy').value=$('oz').value='0';OUT=null;$('saveBtn').disabled=true;$('result').textContent='이동량을 초기화했습니다. 이동 결과를 다시 계산하세요.'};
+</script></body></html>
