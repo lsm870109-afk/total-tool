@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA Live 06 위치 보정 도구</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#5d6678;--line:#d9dde6;--acc:#2456d6;--acc2:#e9efff;--bad:#c0392b;--ok:#1b7f45;--chg:#fff3cd;--old:#9aa3b5}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#e6e9ef;--sub:#9aa3b5;--line:#343b49;--acc:#7da2ff;--acc2:#26324d;--bad:#ff7b6b;--ok:#5fd08b;--chg:#4a4020;--old:#7d8699}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Malgun Gothic",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 2px}
+.sub{color:var(--sub);margin:0 0 12px}
+.grid{display:grid;grid-template-columns:minmax(0,1fr);gap:14px}
+@media(min-width:960px){.grid{grid-template-columns:minmax(0,1fr) 330px}.aside{position:sticky;top:12px;align-self:start}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
+.card h2{font-size:15px;margin:0 0 8px}
+button.b{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button.g{background:var(--acc2);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:6px 10px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=number],input[type=text]{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:inherit;width:90px}
+input[type=text]{width:200px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left;vertical-align:middle}
+th{color:var(--sub);font-weight:600}
+td.n{font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
+.msg{margin:6px 0}.err{color:var(--bad)}.ok{color:var(--ok)}
+.warn{background:var(--chg);padding:6px 10px;border-radius:6px;margin:8px 0}
+.chg td{background:var(--chg)}
+.scroll{max-height:300px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+label.cb{display:inline-flex;gap:5px;align-items:center}
+small,.sm{color:var(--sub)}
+.dis{opacity:.5;pointer-events:none}
+.il{margin:0 0 10px}.il h3{font-size:13px;margin:0 0 2px}
+svg{width:100%;height:auto;display:block;background:var(--bg);border:1px solid var(--line);border-radius:8px}
+svg text{font:11px system-ui,"Malgun Gothic",sans-serif;fill:var(--sub)}
+svg .k{stroke:var(--ink);fill:none;stroke-width:1.6;stroke-linecap:round}
+svg .o{stroke:var(--old);fill:none;stroke-width:1.5;stroke-dasharray:4 3}
+svg .nw{stroke:var(--acc);fill:var(--acc2);stroke-width:2}
+svg .og{stroke:var(--old);fill:none;stroke-width:1.5;stroke-dasharray:4 3}
+svg .ar{stroke:var(--acc);fill:none;stroke-width:1.4;marker-end:url(#ah)}
+svg .tt{fill:var(--ink)}svg .ta{fill:var(--acc);font-weight:600}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>NBA Live 06 위치 보정 도구</h1>
+<p class="sub">공, 림, 백보드 위치를 한 화면에서 고칩니다. 오른쪽 그림은 값을 바꾸면 같이 움직이는 개념도입니다. 원본 파일은 바꾸지 않고 수정본을 새로 저장합니다. 게임 폴더의 원본은 꼭 백업하세요.</p>
+<div class="warn">인게임 결과는 이 도구가 확인하지 못합니다. 축 방향(x 앞뒤, y 옆, z 높이)과 피트 단위는 값의 범위를 보고 추정한 것이고, 그림은 비율을 정확히 맞춘 것이 아니라 방향을 보여주는 개념도입니다. 림·백보드 뼈대 값이 실제 림 판정에 쓰이는지는 확인되지 않았습니다.</div>
+
+<div class="grid">
+<div class="main">
+
+<div class="card">
+ <h2>1. 파일 열기</h2>
+ <div class="row"><label>공 트랙: <input type="file" id="f1" accept=".viv"></label> <small>xanims.viv</small><span id="s1" class="msg"></span></div>
+ <div class="row"><label>뼈대(공 붙는 뼈·림·백보드): <input type="file" id="f2" accept=".viv"></label> <small>animskel.viv</small><span id="s2" class="msg"></span></div>
+ <div id="banks" class="msg"></div>
+</div>
+
+<div class="card dis" id="cA">
+ <h2>2. 공 트랙 좌표 변환 <small>(xanims.viv · 새 값 = 원래 값 × 배율 + 이동)</small></h2>
+ <table>
+  <tr><th>축</th><th>배율</th><th>이동</th><th></th></tr>
+  <tr><td>x (앞뒤, 추정)</td><td><input type="number" id="sx" value="1" step="0.01" min="0.01"></td><td><input type="number" id="ox" value="0" step="0.05"></td><td><small>드리블 때 공이 앞으로 나가는 정도</small></td></tr>
+  <tr><td>y (옆, 추정)</td><td><input type="number" id="sy" value="1" step="0.01" min="0.01"></td><td><input type="number" id="oy" value="0" step="0.05"></td><td><small>좌우로 움직이는 정도</small></td></tr>
+  <tr><td>z (높이, 추정)</td><td><input type="number" id="sz" value="1" step="0.01" min="0.01"></td><td><input type="number" id="oz" value="0" step="0.05"></td><td><small>허리 기준 공 높이. 음수 이동=아래로</small></td></tr>
+ </table>
+ <div class="row">
+  <button class="g" id="pr0">전부 초기화</button>
+  <button class="g" id="pr1">높이 −0.5</button>
+  <button class="g" id="pr2">높이 −1.0</button>
+  <button class="g" id="pr3">앞뒤·옆 0.9배</button>
+ </div>
+ <small>배율은 허리뼈 원점(0)을 기준으로 곱하고, 그다음 이동값을 더합니다. 배율은 0보다 커야 합니다.</small>
+ <h2 style="margin-top:12px">대상 고르기</h2>
+ <div class="row" id="bankChecks"></div>
+ <div class="row">
+  <label>이름에 포함(쉼표로 여러 개, 비우면 전체) <input type="text" id="inc" placeholder="예: DRIB, DRBL"></label>
+  <label>제외 <input type="text" id="exc" placeholder="예: DNK"></label>
+ </div>
+ <div class="msg" id="cnt"></div>
+ <div class="scroll"><table id="prev"></table></div>
+ <div class="row"><button class="b" id="save1">수정본 저장 (xanims.viv)</button><span id="r1" class="msg"></span></div>
+</div>
+
+<div class="card dis" id="cB">
+ <h2>3. 공이 손에 붙는 위치 <small>(animskel.viv · LHandBallSnap, RHandBallSnap)</small></h2>
+ <small>손뼈 기준의 위치입니다. 오른손은 왼손과 좌우 대칭(z 부호 반대)으로 맞추는 것이 원본 구조입니다.</small>
+ <table>
+  <tr><th></th><th>x</th><th>y</th><th>z</th></tr>
+  <tr><td>왼손</td><td><input type="number" id="lx" step="0.005"></td><td><input type="number" id="ly" step="0.005"></td><td><input type="number" id="lz" step="0.005"></td></tr>
+  <tr><td>오른손</td><td><input type="number" id="rx" step="0.005"></td><td><input type="number" id="ry" step="0.005"></td><td><input type="number" id="rz" step="0.005"></td></tr>
+ </table>
+ <div class="row"><label class="cb"><input type="checkbox" id="mir" checked> 오른손을 왼손에 맞춰 자동 대칭 (바꾼 축만 반영)</label></div>
+ <div class="row">
+  <button class="g" id="bsOrig">원본 xhuman 값으로 (0.3442, 0.0151, ±0.3224)</button>
+  <button class="g" id="bsLoad">불러온 값으로 되돌리기</button>
+ </div>
+</div>
+
+<div class="card dis" id="cC">
+ <h2>4. 림 · 백보드 높이 <small>(animskel.viv · xbboard.o)</small></h2>
+ <small>기둥 관절(baseJoint)의 높이를 올리거나 내리면 그 아래로 이어진 팔·림·그물 뼈가 같이 움직입니다.</small>
+ <div class="row">
+  <label>높이 이동(피트) <input type="number" id="rimd" value="0" step="0.05"></label>
+  <button class="g" id="rm0">0</button><button class="g" id="rm1">−0.5</button><button class="g" id="rm2">−1.0</button>
+  <span id="rimh" class="msg"></span>
+ </div>
+ <div class="scroll"><table id="bbt"></table></div>
+</div>
+
+<div class="card dis" id="cD">
+ <h2>5. 전체 뼈 위치 <small>(고급 · xhuman 선수 뼈대, 부모 기준 위치 x, y, z)</small></h2>
+ <small>잘못 바꾸면 선수 모양이나 동작이 깨집니다. 바뀐 줄은 노란색으로 표시됩니다.</small>
+ <div class="scroll"><table id="bones"></table></div>
+</div>
+
+<div class="card dis" id="cE">
+ <h2>6. 뼈대 파일 저장</h2>
+ <div class="row"><button class="b" id="save2">수정본 저장 (animskel.viv)</button><span id="r2" class="msg"></span></div>
+ <small>3, 4, 5번에서 바꾼 값이 모두 한 파일에 들어갑니다. 공 트랙(2번)은 xanims.viv로 따로 저장합니다.</small>
+</div>
+
+</div>
+<div class="aside">
+ <div class="card">
+  <h2>개념도 <small>(값을 바꾸면 같이 움직입니다)</small></h2>
+  <div class="il"><h3>① 공 위치 (옆에서 본 모습)</h3><div id="i1"></div></div>
+  <div class="il"><h3>② 손에서 공까지 (왼손 기준)</h3><div id="i2"></div></div>
+  <div class="il"><h3>③ 림 · 백보드 높이</h3><div id="i3"></div></div>
+  <small>회색 점선은 불러온 원래 값, 파란색은 지금 설정한 값입니다. 파일을 열기 전에는 예시 값으로 그려집니다.</small>
+ </div>
+</div>
+</div>
+</div>
+
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const SH=0x40;
+function parseViv(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);
+  if(u8.length<16||String.fromCharCode(u8[0],u8[1],u8[2],u8[3])!=='BIGF') throw new Error('viv(BIGF) 파일이 아닙니다.');
+  const n=dv.getUint32(8,false);let p=16;const ents={};
+  for(let i=0;i<n;i++){
+    const off=dv.getUint32(p,false),sz=dv.getUint32(p+4,false);
+    let z=p+8;while(z<u8.length&&u8[z]!==0)z++;
+    if(z>=u8.length) throw new Error('viv 목록이 손상됐습니다.');
+    ents[new TextDecoder().decode(u8.subarray(p+8,z))]={off,sz};
+    p=z+1;
+  }
+  return {dv,u8,ents};
+}
+function download(bytes,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+  a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+const readFile=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsArrayBuffer(f)});
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const fl=x=>Math.fround(x);
+const on=(id,on)=>$(id).classList.toggle('dis',!on);
+
+function analyzeORD(dv,o,n){
+  const U32=p=>dv.getUint32(o+p,true),U16=p=>dv.getUint16(o+p,true),U8=p=>dv.getUint8(o+p);
+  const cstr=v=>{
+    const p=v+SH;if(!(p>0&&p<n-2))return null;
+    const lim=Math.min(p+90,n);let k=p;while(k<lim&&U8(k)!==0)k++;
+    if(k>=lim||k===p)return null;
+    let s='';for(let q=p;q<k;q++){const c=U8(q);if(c<32||c>=127)return null;s+=String.fromCharCode(c)}
+    return s;
+  };
+  // 복합 애니메이션 객체
+  const comp=new Map();
+  for(let q=0;q<n-SH-16;q+=4){
+    if((U32(q+SH)&0xffff)!==0x000f)continue;
+    const nc=U16(q+SH+8),nf=U16(q+SH+10);
+    if(nc<1||nc>8||nf>=5000||q+SH+12+4*nc>n)continue;
+    const offs=[];let ok=true;
+    for(let i=0;i<nc;i++){const x=U32(q+SH+12+4*i);if(!(x+SH+4>0&&x+SH+4<n)){ok=false;break}offs.push(x)}
+    if(ok)comp.set(q,{nc,nf,offs});
+  }
+  // 이름 배열(가장 긴 문자열 포인터 연속 구간)
+  let best=null,i=SH;
+  while(i<n-4){
+    if(cstr(U32(i))!==null){
+      const a=i;while(i<n-4&&cstr(U32(i))!==null)i+=4;
+      const cnt=(i-a)/4;
+      if(cnt>=5&&(!best||cnt>best.cnt)){
+        let has=false;for(let k=0;k<cnt;k++){if(cstr(U32(a+4*k)).endsWith('_ball')){has=true;break}}
+        if(has)best={a,cnt};
+      }
+    }else i+=4;
+  }
+  if(!best)throw new Error('이름 목록을 찾지 못했습니다.');
+  const {a:na,cnt}=best;
+  const names=[];for(let k=0;k<cnt;k++)names.push(cstr(U32(na+4*k)));
+  // 애니메이션 배열: 이름과 짝이 되는 후보 중 점수가 가장 높은 것
+  const step=Math.max(1,Math.floor(cnt/12));let bestA=null,bestSc=-1;
+  for(let q=SH;q<n-4*cnt;q+=4){
+    if(q===na)continue;
+    let hits=0;
+    for(let k=0;k<cnt;k+=step){
+      const v=U32(q+4*k);
+      if(v+SH>0&&v+SH<n-4&&(U32(v+SH)&0xffff)===0x000f)hits++;
+    }
+    if(hits<11)continue;
+    let sc=0;
+    for(let k=0;k<cnt;k++){
+      if(!names[k].endsWith('_ball'))continue;
+      const c=comp.get(U32(q+4*k));
+      if(c&&c.nc===1&&(U32(c.offs[0]+SH)&0xffff)===0x14)sc++;
+    }
+    if(sc>bestSc){bestSc=sc;bestA=q}
+  }
+  if(bestA===null||bestSc<1)throw new Error('애니메이션 목록을 찾지 못했습니다.');
+  // 공 트랙 채널
+  const chans=new Map();
+  for(let k=0;k<cnt;k++){
+    if(!names[k].endsWith('_ball'))continue;
+    const c=comp.get(U32(bestA+4*k));if(!c)continue;
+    for(const off of c.offs){
+      if((U32(off+SH)&0xffff)!==0x14)continue;
+      if(!chans.has(off))chans.set(off,names[k]);
+    }
+  }
+  return chans; // 채널 오프셋(ORD 기준) -> 애니메이션 이름
+}
+
+
+
+/* ================= 공 트랙 (xanims.viv) ================= */
+const S1={buf:null,list:[],banks:[]};
+$('f1').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('s1').className='msg';$('s1').textContent='읽는 중...';on('cA',false);
+  try{
+    const buf=await readFile(f);const v=parseViv(buf);
+    S1.buf=buf;S1.list=[];S1.banks=[];const rows=[];const fails=[];
+    const keys=Object.keys(v.ents).filter(k=>/^xmcp.*\.ord$/i.test(k));
+    if(!keys.length)throw new Error('xmcp*.ord 가 들어 있는 xanims.viv 가 아닙니다.');
+    for(const k of keys){
+      const {off,sz}=v.ents[k];
+      $('s1').textContent='분석 중... '+k;await tick();
+      if(v.u8[off]!==0x7f||v.u8[off+1]!==0x45){fails.push(k+'(압축됨)');continue}
+      let ch;try{ch=analyzeORD(v.dv,off,sz)}catch(err){fails.push(k);continue}
+      const bank=k.replace(/\.ord$/i,'');S1.banks.push(bank);
+      let c=0;
+      for(const [coff,name] of ch){
+        const p=off+coff+SH+0x14;
+        S1.list.push({bank,name,p,f:[0,1,2,3,4,5].map(i=>v.dv.getFloat32(p+4*i,true))});c++;
+      }
+      rows.push([bank,c]);
+    }
+    if(!S1.list.length)throw new Error('공 트랙을 찾지 못했습니다.');
+    $('s1').className='msg ok';
+    $('s1').textContent='공 트랙 '+S1.list.length+'개'+(fails.length?' (읽지 못한 묶음: '+fails.join(', ')+')':'');
+    $('banks').innerHTML='<small>'+rows.map(r=>r[0]+' '+r[1]).join(' · ')+'</small>';
+    $('bankChecks').innerHTML=S1.banks.map(b=>'<label class="cb"><input type="checkbox" class="bk" value="'+b+'" checked>'+b+'</label>').join('');
+    document.querySelectorAll('.bk').forEach(x=>x.onchange=refresh1);
+    on('cA',true);refresh1();
+  }catch(err){$('s1').className='msg err';$('s1').textContent='오류: '+err.message}
+};
+const num=id=>{const v=parseFloat($(id).value);return Number.isFinite(v)?v:NaN};
+function targets1(){
+  const onb=new Set([...document.querySelectorAll('.bk')].filter(x=>x.checked).map(x=>x.value));
+  const sp=s=>s.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
+  const inc=sp($('inc').value),exc=sp($('exc').value);
+  return S1.list.filter(c=>onb.has(c.bank)&&(!inc.length||inc.some(w=>c.name.toUpperCase().includes(w)))&&!exc.some(w=>c.name.toUpperCase().includes(w)));
+}
+function newF(f){
+  const s=[num('sx'),num('sy'),num('sz')],o=[num('ox'),num('oy'),num('oz')];
+  const r=f.slice();
+  for(let a=0;a<3;a++){r[a]=f[a]*s[a]+o[a];r[a+3]=f[a+3]*s[a]}
+  return r;
+}
+function valid1(){return ['sx','sy','sz'].every(i=>num(i)>0)&&['ox','oy','oz'].every(i=>Number.isFinite(num(i)))}
+function refresh1(){
+  const t=targets1();const ok=valid1();
+  $('cnt').textContent='대상 '+t.length+' / 전체 '+S1.list.length+'개'+(ok?'':'  (배율은 0보다 큰 숫자, 이동은 숫자여야 합니다)');
+  $('cnt').className='msg'+(ok?'':' err');
+  $('save1').disabled=!ok||!t.length;
+  const fm=x=>x.toFixed(2);
+  const rg=(f,a)=>fm(f[a])+' ~ '+fm(f[a]+f[a+3]);
+  let h='<tr><th>묶음</th><th>이름</th><th>x 범위</th><th>y 범위</th><th>z 범위</th></tr>';
+  for(const c of t.slice(0,200)){
+    const n=ok?newF(c.f):c.f;
+    h+='<tr><td>'+c.bank+'</td><td>'+c.name+'</td>'+[0,1,2].map(a=>'<td class="n">'+rg(c.f,a)+' → '+rg(n,a)+'</td>').join('')+'</tr>';
+  }
+  if(t.length>200)h+='<tr><td colspan="5"><small>… 나머지 '+(t.length-200)+'개는 표시하지 않습니다 (저장에는 모두 적용됩니다)</small></td></tr>';
+  $('prev').innerHTML=h;
+  illus();
+}
+['sx','sy','sz','ox','oy','oz','inc','exc'].forEach(i=>$(i).oninput=refresh1);
+const setP=(sx,sy,sz,ox,oy,oz)=>{$('sx').value=sx;$('sy').value=sy;$('sz').value=sz;$('ox').value=ox;$('oy').value=oy;$('oz').value=oz;refresh1()};
+$('pr0').onclick=()=>setP(1,1,1,0,0,0);
+$('pr1').onclick=()=>setP(1,1,1,0,0,-0.5);
+$('pr2').onclick=()=>setP(1,1,1,0,0,-1.0);
+$('pr3').onclick=()=>setP(0.9,0.9,1,0,0,0);
+$('save1').onclick=()=>{
+  const t=targets1();if(!valid1()||!t.length)return;
+  const out=new Uint8Array(S1.buf.slice(0));const dv=new DataView(out.buffer);
+  for(const c of t){const n=newF(c.f);for(let i=0;i<6;i++)dv.setFloat32(c.p+4*i,n[i],true)}
+  download(out,'xanims.viv');
+  $('r1').className='msg ok';$('r1').textContent=t.length+'개 채널을 수정해 저장했습니다. 파일 크기는 원본과 같습니다.';
+};
+
+/* ================= 뼈대 (animskel.viv) ================= */
+const XN='Hips LLeg LLegTwist LShin LFoot LToe LUpperShorts LMiddleShorts LLowerShorts RLeg RLegTwist RShin RFoot RToe RUpperShorts RMiddleShorts RLowerShorts LowerSpine LJersey RJersey MiddleSpine UpperSpine LCollarBone LArm LArmTwist LForearm LForearmTwist LHand LHandBallSnap RCollarBone RArm RArmTwist RForearm RForearmTwist RHand RHandBallSnap Neck Head CheekL OuterMouthL CheekR SneerR FrontalisR tongue SneerL FrontalisL LipLowL EyeBrowL OuterMouthR LipUpL LipLowR LidL Anchor tongue_base EyeBrowR LipUpR LidR Jaw'.split(' ');
+const BN=['BACKBOARD_ROOT(뿌리)','baseJoint(기둥)','armJoint(팔)','rimJoint(림)','net(그물, 림 중심)'];
+const LB=XN.indexOf('LHandBallSnap'),RB=XN.indexOf('RHandBallSnap');
+const SK={buf:null,xh:null,bb:null};
+function readSkel(dv,eo,names,what){
+  if(dv.getUint8(eo)!==0x7f)throw new Error(what+' 가 압축돼 있어 읽을 수 없습니다.');
+  const sh=dv.getUint32(eo+0x20,true),se=dv.getUint16(eo+0x2e,true),sec=eo+sh+se;
+  const soff=dv.getUint32(sec+16,true),ssz=dv.getUint32(sec+20,true),N=(ssz-16)/128;
+  if(!Number.isInteger(N)||N!==names.length)throw new Error(what+' 뼈 개수가 예상과 다릅니다 ('+N+'개). 지원하지 않는 파일입니다.');
+  const base=eo+soff+16*N,orig=[],cur=[],parent=[];
+  for(let i=0;i<N;i++){const r=base+112*i;orig.push([0,1,2].map(a=>dv.getFloat32(r+48+4*a,true)));cur.push(orig[i].slice());parent.push(dv.getUint32(r+28,true))}
+  return {base,orig,cur,parent,names};
+}
+$('f2').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  ['cB','cC','cD','cE'].forEach(i=>on(i,false));
+  try{
+    const buf=await readFile(f);const v=parseViv(buf);
+    const xe=v.ents['xhuman.o'];if(!xe)throw new Error('xhuman.o 가 들어 있는 animskel.viv 가 아닙니다.');
+    SK.buf=buf;SK.xh=readSkel(v.dv,xe.off,XN,'xhuman.o');SK.bb=null;
+    const be=v.ents['xbboard.o'];let note='';
+    if(be){try{SK.bb=readSkel(v.dv,be.off,BN,'xbboard.o')}catch(err){note=' (림·백보드: '+err.message+')'}}
+    else note=' (xbboard.o 가 없어 림·백보드 기능은 쓸 수 없습니다)';
+    $('s2').className='msg ok';$('s2').textContent='선수 뼈 '+SK.xh.cur.length+'개'+(SK.bb?', 림·백보드 뼈 '+SK.bb.cur.length+'개':'')+note;
+    on('cB',true);on('cD',true);on('cE',true);on('cC',!!SK.bb);
+    syncBS();drawBones();drawBB();illus();
+  }catch(err){$('s2').className='msg err';$('s2').textContent='오류: '+err.message}
+};
+/* 공 붙는 뼈 */
+function setBS(p,v){['x','y','z'].forEach((a,i)=>{$(p+a).value=+v[i].toFixed(5)})}
+function syncBS(){setBS('l',SK.xh.cur[LB]);setBS('r',SK.xh.cur[RB])}
+function readBS(from){
+  const keep=(id,cur)=>{const v=num(id);return v===+cur.toFixed(5)?cur:v};
+  const X=SK.xh.cur,L=['lx','ly','lz'].map((id,i)=>keep(id,X[LB][i])),R=['rx','ry','rz'].map((id,i)=>keep(id,X[RB][i])),mir=$('mir').checked,fin=a=>a.every(Number.isFinite);
+  const sg=[1,1,-1];
+  if(mir){
+    const src=from==='L'?L:R,srcCur=from==='L'?X[LB]:X[RB],dst=from==='L'?X[RB]:X[LB];
+    if(fin(src)){
+      const ns=srcCur.slice(),nd=dst.slice();
+      for(let i=0;i<3;i++)if(src[i]!==srcCur[i]){ns[i]=fl(src[i]);nd[i]=fl(src[i]*sg[i])}
+      if(from==='L'){X[LB]=ns;X[RB]=nd;setBS('r',nd)}else{X[RB]=ns;X[LB]=nd;setBS('l',nd)}
+    }
+  }else{
+    if(from==='L'&&fin(L))X[LB]=L.map(fl);
+    if(from==='R'&&fin(R))X[RB]=R.map(fl);
+  }
+  drawBones();illus();
+}
+['lx','ly','lz'].forEach(i=>$(i).oninput=()=>readBS('L'));
+['rx','ry','rz'].forEach(i=>$(i).oninput=()=>readBS('R'));
+$('mir').onchange=()=>{if($('mir').checked){const L=SK.xh.cur[LB];SK.xh.cur[RB]=[L[0],L[1],-L[2]].map(fl);setBS('r',SK.xh.cur[RB]);drawBones();illus()}};
+$('bsOrig').onclick=()=>{SK.xh.cur[LB]=[0.3442,0.0151,-0.3224].map(fl);SK.xh.cur[RB]=[0.3442,0.0151,0.3224].map(fl);syncBS();drawBones();illus()};
+$('bsLoad').onclick=()=>{SK.xh.cur[LB]=SK.xh.orig[LB].slice();SK.xh.cur[RB]=SK.xh.orig[RB].slice();syncBS();drawBones();illus()};
+/* 전체 뼈 표 */
+function boneTable(S,id,cb){
+  let h='<tr><th>#</th><th>뼈</th><th>부모</th><th>x</th><th>y</th><th>z</th></tr>';
+  S.cur.forEach((c,i)=>{
+    const chg=c.some((v,a)=>v!==S.orig[i][a]);
+    h+='<tr class="'+(chg?'chg':'')+'"><td>'+i+'</td><td>'+S.names[i]+'</td><td>'+(S.names[S.parent[i]]||'-')+'</td>'+
+      [0,1,2].map(a=>'<td><input type="number" step="0.005" data-i="'+i+'" data-a="'+a+'" value="'+(+c[a].toFixed(5))+'"></td>').join('')+'</tr>';
+  });
+  $(id).innerHTML=h;
+  $(id).querySelectorAll('input').forEach(inp=>inp.onchange=()=>{
+    const v=parseFloat(inp.value);if(!Number.isFinite(v))return;
+    S.cur[+inp.dataset.i][+inp.dataset.a]=fl(v);cb();
+  });
+}
+function drawBones(){boneTable(SK.xh,'bones',()=>{syncBS();drawBones();illus()})}
+/* 림·백보드 */
+const rimH=S=>(Array.isArray(S)?S:S.cur).slice(1).reduce((s,c)=>s+c[1],0);
+function drawBB(){
+  if(!SK.bb)return;
+  boneTable(SK.bb,'bbt',()=>{drawBB();illus()});
+  const d=SK.bb.cur[1][1]-SK.bb.orig[1][1];$('rimd').value=+d.toFixed(5);
+  $('rimh').textContent='림 중심 높이 '+rimH(SK.bb.orig).toFixed(3)+' → '+rimH(SK.bb).toFixed(3);
+}
+function setRim(d){
+  if(!SK.bb||!Number.isFinite(d))return;
+  SK.bb.cur[1][1]=fl(SK.bb.orig[1][1]+d);
+  drawBB();illus();
+}
+$('rimd').oninput=()=>{
+  if(!SK.bb)return;const d=num('rimd');if(!Number.isFinite(d))return;
+  SK.bb.cur[1][1]=fl(SK.bb.orig[1][1]+d);
+  boneTable(SK.bb,'bbt',()=>{drawBB();illus()});
+  $('rimh').textContent='림 중심 높이 '+rimH(SK.bb.orig).toFixed(3)+' → '+rimH(SK.bb).toFixed(3);illus();
+};
+$('rm0').onclick=()=>setRim(0);$('rm1').onclick=()=>setRim(-0.5);$('rm2').onclick=()=>setRim(-1.0);
+$('save2').onclick=()=>{
+  const out=new Uint8Array(SK.buf.slice(0));const dv=new DataView(out.buffer);let n=0;
+  for(const S of [SK.xh,SK.bb]){if(!S)continue;
+    S.cur.forEach((c,i)=>{if(c.some((v,a)=>v!==S.orig[i][a])){n++;c.forEach((v,a)=>dv.setFloat32(S.base+112*i+48+4*a,v,true))}})}
+  download(out,'animskel.viv');
+  $('r2').className='msg ok';$('r2').textContent=n+'개 뼈를 수정해 저장했습니다. 파일 크기는 원본과 같습니다.';
+};
+
+/* ================= 개념도 ================= */
+const DEF={ball:{x:1.2,z:-1.5},hand:{x:0.344,z:-0.322}};
+function ballPos(){ // 대상 공 트랙의 중심 평균(원래, 변환 후)
+  const t=S1.list.length?targets1():[];
+  if(!t.length)return {ex:true,o:[DEF.ball.x,DEF.ball.z],n:[DEF.ball.x,DEF.ball.z],cnt:0};
+  const ok=valid1();let o=[0,0],n=[0,0];
+  for(const c of t){const f=ok?newF(c.f):c.f;o[0]+=c.f[0]+c.f[3]/2;o[1]+=c.f[2]+c.f[5]/2;n[0]+=f[0]+f[3]/2;n[1]+=f[2]+f[5]/2}
+  return {ex:false,o:[o[0]/t.length,o[1]/t.length],n:[n[0]/t.length,n[1]/t.length],cnt:t.length};
+}
+const defs='<defs><marker id="ah" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0L8,4L0,8z" fill="var(--acc)"/></marker></defs>';
+function svgBall(){
+  const b=ballPos(),s=26,hx=95,hy=100,W=260,H=230;
+  const P=p=>[hx+p[0]*s,hy-p[1]*s];
+  const po=P(b.o),pn=P(b.n),r=0.39*s;
+  const gy=hy+3.9*s;
+  let g='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="공 위치 개념도">'+defs;
+  g+='<line class="k" x1="10" y1="'+gy+'" x2="250" y2="'+gy+'"/>';                       // 바닥
+  g+='<circle class="k" cx="'+hx+'" cy="'+(hy-3.0*s)+'" r="'+(0.55*s)+'"/>';              // 머리
+  g+='<line class="k" x1="'+hx+'" y1="'+(hy-2.45*s)+'" x2="'+hx+'" y2="'+hy+'"/>';         // 몸통
+  g+='<line class="k" x1="'+hx+'" y1="'+hy+'" x2="'+(hx-0.7*s)+'" y2="'+gy+'"/><line class="k" x1="'+hx+'" y1="'+hy+'" x2="'+(hx+0.6*s)+'" y2="'+gy+'"/>';
+  g+='<line class="k" x1="'+hx+'" y1="'+(hy-2.0*s)+'" x2="'+(hx+0.9*s)+'" y2="'+(hy-0.9*s)+'"/>';   // 팔(개념)
+  g+='<circle cx="'+hx+'" cy="'+hy+'" r="3" fill="var(--ink)"/><text x="'+(hx-62)+'" y="'+(hy+4)+'">허리뼈(0)</text>';
+  g+='<circle class="og" cx="'+po[0]+'" cy="'+po[1]+'" r="'+r+'"/>';
+  if(Math.hypot(pn[0]-po[0],pn[1]-po[1])>2)g+='<line class="ar" x1="'+po[0]+'" y1="'+po[1]+'" x2="'+pn[0]+'" y2="'+pn[1]+'"/>';
+  g+='<circle class="nw" cx="'+pn[0]+'" cy="'+pn[1]+'" r="'+r+'"/>';
+  g+='<text x="12" y="16" class="tt">'+(b.ex?'예시 값':'대상 '+b.cnt+'개의 평균')+'</text>';
+  g+='<text x="12" y="30">앞 x '+b.o[0].toFixed(2)+'→'+b.n[0].toFixed(2)+'  높이 z '+b.o[1].toFixed(2)+'→'+b.n[1].toFixed(2)+'</text>';
+  g+='<text x="'+(W-36)+'" y="'+(H-8)+'">앞 →</text></svg>';
+  return g;
+}
+function svgHand(){
+  const X=SK.xh;
+  const o=X?[X.orig[LB][0],X.orig[LB][2]]:[DEF.hand.x,DEF.hand.z],n=X?[X.cur[LB][0],X.cur[LB][2]]:o;
+  const s=110,wx=70,wy=62,W=260,H=150,r=0.39*s*0.6;
+  const P=p=>[wx+p[0]*s,wy-p[1]*s];
+  const po=P(o),pn=P(n);
+  let g='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="손에서 공까지 개념도">'+defs;
+  g+='<line class="k" x1="8" y1="'+wy+'" x2="'+wx+'" y2="'+wy+'"/>';                       // 팔뚝
+  g+='<ellipse class="k" cx="'+(wx+22)+'" cy="'+wy+'" rx="24" ry="9"/>';                  // 손
+  g+='<circle cx="'+wx+'" cy="'+wy+'" r="3" fill="var(--ink)"/><text x="'+(wx-14)+'" y="'+(wy-12)+'">손목</text>';
+  g+='<circle class="og" cx="'+po[0]+'" cy="'+po[1]+'" r="'+r+'"/>';
+  if(Math.hypot(pn[0]-po[0],pn[1]-po[1])>1.5)g+='<line class="ar" x1="'+po[0]+'" y1="'+po[1]+'" x2="'+pn[0]+'" y2="'+pn[1]+'"/>';
+  g+='<circle class="nw" cx="'+pn[0]+'" cy="'+pn[1]+'" r="'+r+'"/>';
+  g+='<text x="10" y="'+(H-22)+'" class="tt">'+(X?'':'예시 값 · ')+'손 방향 x '+o[0].toFixed(3)+'→'+n[0].toFixed(3)+'</text>';
+  g+='<text x="10" y="'+(H-8)+'">손바닥 방향 z '+o[1].toFixed(3)+'→'+n[1].toFixed(3)+'</text></svg>';
+  return g;
+}
+function svgRim(){
+  const B=SK.bb,ho=B?rimH(B.orig):9.82,hn=B?rimH(B):9.82;
+  const s=16,fy=232,W=260,H=250,Y=h=>fy-h*s,bx=190;
+  let g='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="림 높이 개념도">'+defs;
+  g+='<line class="k" x1="8" y1="'+fy+'" x2="252" y2="'+fy+'"/>';
+  for(let f=0;f<=12;f+=2){g+='<line class="k" x1="22" y1="'+Y(f)+'" x2="27" y2="'+Y(f)+'"/><text x="4" y="'+(Y(f)+4)+'">'+f+'</text>'}
+  g+='<text x="30" y="14">피트</text>';
+  // 선수(6.7피트 예시)
+  const px=75;g+='<circle class="k" cx="'+px+'" cy="'+Y(6.05)+'" r="7"/><line class="k" x1="'+px+'" y1="'+Y(5.6)+'" x2="'+px+'" y2="'+Y(3.4)+'"/><line class="k" x1="'+px+'" y1="'+Y(3.4)+'" x2="'+(px-8)+'" y2="'+fy+'"/><line class="k" x1="'+px+'" y1="'+Y(3.4)+'" x2="'+(px+8)+'" y2="'+fy+'"/><line class="k" x1="'+px+'" y1="'+Y(5.2)+'" x2="'+(px+16)+'" y2="'+Y(6.7)+'"/>';
+  g+='<text x="'+(px-30)+'" y="'+(Y(6.7)-6)+'">선수(예시 6.7)</text>';
+  // 원래 림
+  g+='<line class="og" x1="150" y1="'+Y(ho)+'" x2="252" y2="'+Y(ho)+'"/><text x="150" y="'+(Y(ho)-4)+'">원래 '+ho.toFixed(2)+'</text>';
+  // 기둥, 백보드, 림, 그물(새 높이)
+  const yr=Y(hn);
+  g+='<line class="k" x1="'+(bx+30)+'" y1="'+fy+'" x2="'+(bx+30)+'" y2="'+(yr-8)+'"/><line class="k" x1="'+(bx+30)+'" y1="'+(yr-8)+'" x2="'+(bx+6)+'" y2="'+(yr-8)+'"/>';
+  g+='<rect class="nw" x="'+(bx+2)+'" y="'+Y(hn+2.4)+'" width="5" height="'+(2.7*s)+'"/>';
+  g+='<line class="nw" x1="'+(bx+2)+'" y1="'+yr+'" x2="'+(bx-22)+'" y2="'+yr+'"/>';
+  g+='<path class="k" d="M'+(bx-22)+','+yr+' L'+(bx-17)+','+(yr+14)+' M'+(bx-2)+','+yr+' L'+(bx-7)+','+(yr+14)+' M'+(bx-17)+','+(yr+14)+' L'+(bx-7)+','+(yr+14)+'"/>';
+  if(Math.abs(yr-Y(ho))>1)g+='<line class="ar" x1="'+(bx-40)+'" y1="'+Y(ho)+'" x2="'+(bx-40)+'" y2="'+yr+'"/>';
+  g+='<text x="150" y="'+(yr+(hn>=ho?-18:30))+'" class="ta">'+(B?'지금 ':'예시 ')+hn.toFixed(2)+'</text></svg>';
+  return g;
+}
+function illus(){$('i1').innerHTML=svgBall();$('i2').innerHTML=svgHand();$('i3').innerHTML=svgRim()}
+illus();
+</script>
+</body>
+</html>
