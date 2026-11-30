@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NBA Live 06 FSH Studio</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#192330;--line:#304153;--txt:#edf3f8;--muted:#9fb0c1;--accent:#7bc4b8;--warn:#f0c879}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:24px}h1{margin:0 0 6px;font-size:26px}p{color:var(--muted);margin:4px 0 18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}.panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;margin:14px 0}
+h2{font-size:17px;margin:0 0 12px}.drop{border:1px dashed #60788c;border-radius:9px;padding:18px;text-align:center;background:#121b26}
+input{max-width:100%;margin:8px 0;color:var(--txt)}button{background:var(--accent);color:#10201d;border:0;border-radius:8px;padding:9px 13px;font-weight:700;cursor:pointer}
+small,.muted{color:var(--muted)}.status{padding:10px;border-radius:8px;background:#111a24;color:var(--accent);white-space:pre-wrap}
+canvas{max-width:100%;height:auto;image-rendering:pixelated;background:repeating-conic-gradient(#333 0% 25%,#555 0% 50%) 50%/16px 16px;border-radius:8px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}th{color:var(--muted)}
+.pill{display:inline-block;padding:2px 7px;border-radius:20px;background:#263d4a;color:#aee2d7;font-size:12px}
+.warning{color:var(--warn)}footer{margin:22px 0;color:var(--muted);font-size:12px}
+</style></head><body><main>
+<h1>NBA Live 06 · FSH Studio</h1><p>PNG 알파 확인과 FSH 텍스처 구조 분석을 위한 독립형 작업 도구 · 초기 버전</p>
+<div class="grid">
+<section class="panel"><h2>1. PNG 불러오기</h2><div class="drop">투명 PNG 선택<input id="pngFile" type="file" accept="image/png"></div><p id="pngInfo" class="muted">PNG 파일을 선택하면 크기와 알파 채널을 분석합니다.</p><canvas id="preview" width="1" height="1"></canvas></section>
+<section class="panel"><h2>2. FSH 파일 분석</h2><div class="drop">NBA Live 06 FSH 선택<input id="fshFile" type="file" accept=".fsh,.bin"></div><p id="fshInfo" class="muted">FSH 파일을 선택하면 ShpF 디렉터리를 읽습니다.</p><div id="fshStatus" class="status">대기 중</div></section>
+</div>
+<section class="panel"><h2>텍스처 항목 목록</h2><div style="overflow:auto"><table><thead><tr><th>이름</th><th>포맷 코드</th><th>크기</th><th>밉맵</th><th>오프셋</th><th>항목 크기</th></tr></thead><tbody id="entries"><tr><td colspan="6" class="muted">FSH 파일을 먼저 선택하세요.</td></tr></tbody></table></div></section>
+<section class="panel"><h2>현재 지원 범위</h2><ul><li><span class="pill">작동</span> PNG 불러오기, 투명 픽셀/반투명 픽셀 수 분석</li><li><span class="pill">작동</span> 알려진 ShpF 디렉터리 구조의 항목 목록과 포맷 코드 읽기</li><li><span class="pill">다음 개발 단계</span> 기존 항목 교체용 DXT3/알파 포맷 인코더 및 밉맵 생성</li><li><span class="pill">다음 개발 단계</span> FSH 재구성·저장·바이트 단위 무결성 검사</li></ul><p class="warning">주의: 현재 버전은 분석/검증용입니다. FSH를 수정하거나 저장하지 않으며, 원본 파일에는 변경을 가하지 않습니다.</p></section>
+<footer>모든 처리는 브라우저 안에서 수행됩니다. 파일은 서버로 업로드되지 않습니다.</footer>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+$('pngFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ try{
+  const bmp=await createImageBitmap(f);const c=$('preview'),ctx=c.getContext('2d',{willReadFrequently:true});
+  c.width=bmp.width;c.height=bmp.height;ctx.clearRect(0,0,c.width,c.height);ctx.drawImage(bmp,0,0);
+  const d=ctx.getImageData(0,0,c.width,c.height).data;let clear=0,semi=0,opaque=0;
+  for(let i=3;i<d.length;i+=4){if(d[i]===0)clear++;else if(d[i]===255)opaque++;else semi++}
+  $('pngInfo').textContent=f.name+' · '+bmp.width+' × '+bmp.height+' · 투명 '+clear.toLocaleString()+' · 반투명 '+semi.toLocaleString()+' · 불투명 '+opaque.toLocaleString();
+ }catch(err){$('pngInfo').textContent='PNG 읽기 실패: '+err.message}
+});
+function u32be(v,o){return v.getUint32(o,false)}
+$('fshFile').addEventListener('change',async e=>{
+ const f=e.target.files[0];if(!f)return;
+ const buf=await f.arrayBuffer(),b=new Uint8Array(buf),v=new DataView(buf);
+ $('fshInfo').textContent=f.name+' · '+f.size.toLocaleString()+' bytes';
+ const tbody=$('entries');tbody.innerHTML='';
+ try{
+  if(b.length<16||String.fromCharCode(...b.slice(0,4))!=='ShpF')throw Error('ShpF 시그니처가 아닙니다.');
+  const count=u32be(v,8);let p=16;const rows=[];
+  if(count>10000)throw Error('항목 수가 비정상적으로 큽니다.');
+  for(let i=0;i<count;i++){
+   if(p+13>b.length)throw Error('디렉터리 항목이 파일 범위를 벗어났습니다.');
+   const off=u32be(v,p),size=u32be(v,p+4),tag=String.fromCharCode(...b.slice(p+8,p+12));p+=12;
+   let end=p;while(end<b.length&&b[end]!==0)end++;if(end>=b.length)throw Error('항목 이름 문자열이 종료되지 않았습니다.');
+   const suffix=new TextDecoder('latin1').decode(b.slice(p,end));p=end+1;
+   if(off+32>b.length||size<32||off+size>b.length)throw Error('텍스처 데이터 범위가 잘못되었습니다: '+tag+suffix);
+   const h=new DataView(buf,off,32),d0=h.getUint32(0,true),code=d0&255,levels=(d0>>>28)+1,w=h.getUint32(24,true),ht=h.getUint32(28,true);
+   rows.push({name:tag+suffix,code,w,ht,levels,off,size});
+  }
+  for(const r of rows){const tr=document.createElement('tr');[r.name,'0x'+r.code.toString(16).padStart(2,'0').toUpperCase(),r.w+' × '+r.ht,r.levels,r.off.toLocaleString(),r.size.toLocaleString()].forEach(x=>{const td=document.createElement('td');td.textContent=x;tr.appendChild(td)});tbody.appendChild(tr)}
+  $('fshStatus').textContent='분석 완료 · '+rows.length+'개 항목\n디렉터리 끝 위치: '+p.toLocaleString()+' / 파일 크기: '+b.length.toLocaleString()+' bytes';
+ }catch(err){tbody.innerHTML='<tr><td colspan="6">분석 실패</td></tr>';$('fshStatus').textContent='분석 실패: '+err.message}
+});
+</script></body></html>
