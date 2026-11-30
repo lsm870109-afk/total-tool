@@ -1,0 +1,298 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>얼굴 색조 작업대</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* layout: 상단 도구줄, 얼굴 시트, 비교+조정 (좁으면 세로 한 줄) */
+:root{--bg:#eef0f1;--panel:#fafbfb;--fg:#1d2428;--mute:#5d6a71;--line:#cfd6da;--accent:#2d6673;--on:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#15191c;--panel:#1e2428;--fg:#e4e8ea;--mute:#9aa7ae;--line:#364046;--accent:#74b3bf;--on:#0f1517;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#15191c;--panel:#1e2428;--fg:#e4e8ea;--mute:#9aa7ae;--line:#364046;--accent:#74b3bf;--on:#0f1517;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font:14px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif}
+.wrap{max-width:1100px;margin:auto;padding-block:16px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+h1{font-size:20px;margin:0}h2{font-size:14px;margin:0 0 8px}p{margin:0;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+button,.btn,select{font:inherit;color:var(--fg);background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 11px;cursor:pointer}
+button.main,.btn.main{background:var(--accent);color:var(--on);border-color:var(--accent)}
+button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+:focus-visible,.btn:focus-within{outline:2px solid var(--accent);outline-offset:2px}
+input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
+section{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:12px;min-width:0}
+#sheet{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin-top:10px}
+#sheet button{padding:4px;display:flex;flex-direction:column;gap:2px;font-size:11px;min-width:0}
+#sheet span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+canvas{max-width:100%;display:block;image-rendering:auto}
+#sheet canvas{width:100%;aspect-ratio:1;object-fit:contain}
+.cols{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:14px}
+@media (max-width:760px){.cols{grid-template-columns:minmax(0,1fr)}}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pair canvas{width:100%;aspect-ratio:1;object-fit:contain;background:repeating-conic-gradient(#8884 0 25%,transparent 0 50%) 0 0/14px 14px;border-radius:4px}
+label.s{display:grid;grid-template-columns:76px minmax(0,1fr) 44px;gap:8px;align-items:center}
+label.s output{text-align:right;font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;accent-color:var(--accent)}
+#stats{font-variant-numeric:tabular-nums;margin-top:8px}
+details summary{cursor:pointer;font-weight:600}
+</style>
+<div class="wrap">
+<header><h1>얼굴 색조 작업대 <small style="font-weight:400;color:var(--mute)">가편집본 0.1</small></h1>
+<p>이미지는 이 기기 안에서만 처리되며 원본 파일은 바뀌지 않습니다. FSH는 아직 지원하지 않습니다.</p></header>
+<div class="row">
+<label class="btn main">이미지 불러오기<input id="files" type="file" accept="image/png,image/bmp,image/jpeg" multiple></label>
+<button id="zip">보정본 ZIP 저장</button>
+<button id="psave">설정 저장</button>
+<label class="btn">설정 불러오기<input id="pload" type="file" accept=".json,application/json"></label>
+</div>
+<p id="msg" role="status">지금 보이는 얼굴은 코드로 그린 예시입니다. 이미지를 불러오면 예시는 사라집니다.</p>
+<section><div class="row" id="filters"></div><div id="sheet"></div><p style="margin-top:6px">목록의 얼굴은 보정 후 모습입니다.</p></section>
+<div class="cols">
+<section>
+<h2 id="name"></h2>
+<div class="pair"><div><canvas id="before"></canvas><p>원본</p></div><div><canvas id="after"></canvas><p id="alab">보정본</p></div></div>
+<div class="row" style="margin-top:8px">
+<button id="mask" aria-pressed="false">피부 인식 영역 보기</button>
+<button id="diff" aria-pressed="false">차이 4배 보기</button>
+<button id="revert" aria-pressed="false">이 얼굴은 원본 유지</button>
+<button id="ok" aria-pressed="false">검수 승인</button>
+</div>
+<div class="row" style="margin-top:8px"><label for="group">계열</label><select id="group"></select></div>
+<div id="stats"></div>
+</section>
+<section>
+<h2 id="ptitle"></h2>
+<div id="sliders"></div>
+<div class="row" style="margin:8px 0"><button id="preset0">이 계열 초기화</button></div>
+<details><summary>이 얼굴만 추가 보정</summary><div id="own"></div></details>
+<details><summary>자동 분류 기준</summary><div id="rules"></div><p>직접 고른 계열은 기준을 바꿔도 유지됩니다.</p></details>
+<details><summary>적용 범위</summary><div id="scope"></div></details>
+</section>
+</div>
+</div>
+<script>
+"use strict";
+const G=["노랑","빨강","파랑","중립","어두운 피부","기타·수동"];
+const P=[["hue","색조(°)",-20,20],["sat","채도(%)",-50,30],["bri","밝기",-30,30],["con","대비(%)",-30,30],["temp","색온도",-30,30],["r","빨강(R)",-30,30],["g","초록(G)",-30,30],["b","파랑(B)",-30,30]];
+const R=[["dark","어두움: 밝기 L 미만",20,70],["yellow","노랑: 색상각 초과",45,80],["red","빨강: 색상각 미만",20,55],["blue","파랑: b* 미만",-5,20],["cover","기타: 피부 비율(%) 미만",0,30]];
+const zero=()=>Object.fromEntries(P.map(p=>[p[0],0]));
+const preset=o=>Object.assign(zero(),o);
+const defaults=()=>[preset({hue:-3,sat:-18,b:4}),preset({hue:3,sat:-18,r:-3}),preset({sat:-8,temp:10}),preset({sat:-10}),preset({sat:-12,con:3}),preset({})];
+let cfg={presets:defaults(),rules:{dark:42,yellow:60,red:40,blue:8,cover:8},strength:100,tol:28,skinOnly:true};
+let items=[],cur=0,filter=-1,view="",demo=true,timer=0;
+const $=id=>document.getElementById(id);
+const clamp=(v,a,b)=>v<a?a:v>b?b:v;
+
+function lab(r,g,b){
+  const f=c=>{c/=255;return c>.04045?Math.pow((c+.055)/1.055,2.4):c/12.92};
+  const R_=f(r),G_=f(g),B=f(b),h=t=>t>.008856?Math.cbrt(t):7.787*t+16/116;
+  const x=h((.4124*R_+.3576*G_+.1805*B)/.95047),y=h(.2126*R_+.7152*G_+.0722*B),z=h((.0193*R_+.1192*G_+.9505*B)/1.08883);
+  return [116*y-16,500*(x-y),200*(y-z)];
+}
+function hsv(r,g,b){
+  const mx=Math.max(r,g,b),d=mx-Math.min(r,g,b);let h=0;
+  if(d){h=mx===r?((g-b)/d)%6:mx===g?(b-r)/d+2:(r-g)/d+4;h*=60;if(h<0)h+=360}
+  return [h,mx?d/mx:0,mx/255];
+}
+const median=a=>{if(!a.length)return 0;const s=Float32Array.from(a).sort();return s[s.length>>1]};
+
+/* 피부 영역: YCbCr 1차 후보 -> 중심색(Lab 중앙값)에서 먼 픽셀은 약하게 */
+function analyze(it){
+  const d=it.data.data,n=d.length/4,cand=[],L=[],A=[],B=[],labs=new Float32Array(n*3);let opaque=0;
+  for(let i=0;i<n;i++){
+    const r=d[i*4],g=d[i*4+1],b=d[i*4+2];if(d[i*4+3]<128)continue;opaque++;
+    const l=lab(r,g,b);labs.set(l,i*3);
+    const y=.299*r+.587*g+.114*b,cb=128-.1687*r-.3313*g+.5*b,cr=128+.5*r-.4187*g-.0813*b;
+    if(y>30&&y<245&&cr>130&&cr<180&&cb>75&&cb<140){cand.push(i);L.push(l[0]);A.push(l[1]);B.push(l[2])}
+  }
+  const mL=median(L),ma=median(A),mb=median(B),mask=new Float32Array(n),t=cfg.tol;
+  for(let i=0;i<n;i++){
+    if(d[i*4+3]===0||!cand.length)continue;
+    const l=labs[i*3],dist=Math.hypot(labs[i*3+1]-ma,labs[i*3+2]-mb,(l-mL)*.25);
+    mask[i]=clamp((t-dist)/(t*.45),0,1)*clamp((l-mL*.35)/(mL*.25+1),0,1);
+  }
+  let w=0,sl=0,sa=0,sb=0,sr=0,sg=0,sbb=0,sh=0,ss=0,sv=0;
+  for(const i of cand){
+    const m=mask[i];if(!m)continue;const r=d[i*4],g=d[i*4+1],b=d[i*4+2],c=hsv(r,g,b);
+    w+=m;sl+=m*labs[i*3];sa+=m*labs[i*3+1];sb+=m*labs[i*3+2];sr+=m*r;sg+=m*g;sbb+=m*b;
+    sh+=m*(c[0]>180?c[0]-360:c[0]);ss+=m*c[1];sv+=m*c[2];
+  }
+  const k=w||1;
+  it.mask=mask;
+  it.stat={cover:opaque?100*w/opaque:0,L:sl/k,a:sa/k,b:sb/k,ang:Math.atan2(sb/k,sa/k)*180/Math.PI,rgb:[sr/k,sg/k,sbb/k].map(Math.round),h:sh/k,s:100*ss/k,v:100*sv/k};
+  it.auto=classify(it.stat);
+}
+function classify(s){
+  const r=cfg.rules;
+  if(s.cover<r.cover)return 5;
+  if(s.L<r.dark)return 4;
+  if(s.b<r.blue)return 2;
+  if(s.ang>r.yellow)return 0;
+  if(s.ang<r.red)return 1;
+  return 3;
+}
+const groupOf=it=>it.manual??it.auto;
+
+function render(it){
+  const src=it.data.data,out=new ImageData(new Uint8ClampedArray(src),it.data.width,it.data.height);
+  if(it.keep)return out;
+  const d=out.data,p=cfg.presets[groupOf(it)],o=it.own,v=k=>p[k]+o[k],k=cfg.strength/100;
+  const hue=v("hue"),sat=1+v("sat")/100,bri=v("bri"),con=1+v("con")/100,temp=v("temp"),dr=v("r")+temp*.5,dg=v("g"),db=v("b")-temp*.5,mid=it.stat.L*2.55||128;
+  for(let i=0,j=0;j<d.length;i++,j+=4){
+    const w=(cfg.skinOnly?it.mask[i]:1)*k;if(!w||!d[j+3])continue;
+    let c=hsv(d[j],d[j+1],d[j+2]);
+    const h=(c[0]+hue+360)%360,s=clamp(c[1]*sat,0,1),V=c[2]*255;
+    const f=n=>{const q=(n+h/60)%6;return V-V*s*Math.max(0,Math.min(q,4-q,1))};
+    const rgb=[f(5)+dr,f(3)+dg,f(1)+db];
+    for(let z=0;z<3;z++){const x=(rgb[z]-mid)*con+mid+bri;d[j+z]=d[j+z]+(x-d[j+z])*w+.5}
+  }
+  return out;
+}
+function put(cv,img){cv.width=img.width;cv.height=img.height;cv.getContext("2d").putImageData(img,0,0)}
+
+function drawSheet(){
+  const f=$("filters");f.textContent="";
+  [-1,0,1,2,3,4,5].forEach(g=>{
+    const b=document.createElement("button");const n=g<0?items.length:items.filter(i=>groupOf(i)===g).length;
+    b.textContent=(g<0?"전체":G[g])+" "+n;b.setAttribute("aria-pressed",filter===g);
+    b.onclick=()=>{filter=g;const first=items.findIndex(i=>g<0||groupOf(i)===g);if(first>=0)cur=first;all()};f.append(b);
+  });
+  const s=$("sheet");s.textContent="";
+  items.forEach((it,i)=>{
+    if(filter>=0&&groupOf(it)!==filter)return;
+    const b=document.createElement("button"),c=document.createElement("canvas"),a=document.createElement("span"),g=document.createElement("span");
+    put(c,render(it));a.textContent=(it.ok?"✓ ":"")+it.name;g.textContent=G[groupOf(it)]+(it.manual!=null?" (수동)":"");
+    b.append(c,a,g);b.setAttribute("aria-pressed",i===cur);b.onclick=()=>{cur=i;all()};s.append(b);
+  });
+}
+function drawDetail(){
+  const it=items[cur];if(!it)return;
+  $("name").textContent=it.name+" · "+it.data.width+"×"+it.data.height;
+  put($("before"),it.data);
+  let img=render(it);
+  if(view){
+    const d=img.data,s=it.data.data;
+    for(let i=0,j=0;j<d.length;i++,j+=4){
+      for(let z=0;z<3;z++)d[j+z]=view==="mask"?it.mask[i]*255:Math.abs(d[j+z]-s[j+z])*4;
+    }
+  }
+  put($("after"),img);
+  $("alab").textContent=view==="mask"?"흰색일수록 보정이 강하게 적용":view==="diff"?"차이 4배":"보정본";
+  const s=it.stat;
+  $("stats").textContent=`피부 비율 ${s.cover.toFixed(0)}% · 평균 RGB ${s.rgb.join(", ")} · H ${s.h.toFixed(0)}° S ${s.s.toFixed(0)}% V ${s.v.toFixed(0)}% · L ${s.L.toFixed(0)} a* ${s.a.toFixed(1)} b* ${s.b.toFixed(1)} · 색상각 ${s.ang.toFixed(0)}° · 자동 분류: ${G[it.auto]}`;
+  $("group").value=it.manual??-1;
+  $("mask").setAttribute("aria-pressed",view==="mask");$("diff").setAttribute("aria-pressed",view==="diff");
+  $("revert").setAttribute("aria-pressed",!!it.keep);$("ok").setAttribute("aria-pressed",!!it.ok);
+}
+function slider(box,id,label,min,max,val,on){
+  const l=document.createElement("label"),t=document.createElement("span"),i=document.createElement("input"),o=document.createElement("output");
+  l.className="s";t.textContent=label;i.type="range";i.id=id;i.min=min;i.max=max;i.value=val;o.textContent=val;
+  i.oninput=()=>{o.textContent=i.value;on(+i.value)};l.append(t,i,o);box.append(l);
+}
+const later=fn=>{clearTimeout(timer);timer=setTimeout(fn,120)};
+const changed=()=>{items.forEach(i=>i.ok=false);drawDetail();later(drawSheet)};
+function drawControls(){
+  const it=items[cur];if(!it)return;const g=groupOf(it);
+  $("ptitle").textContent=G[g]+" 계열 프리셋";
+  for(const id of["sliders","own","rules","scope"])$(id).textContent="";
+  P.forEach(([k,n,a,b])=>slider($("sliders"),"p_"+k,n,a,b,cfg.presets[g][k],v=>{cfg.presets[g][k]=v;changed()}));
+  P.forEach(([k,n,a,b])=>slider($("own"),"o_"+k,n,a,b,it.own[k],v=>{it.own[k]=v;it.ok=false;drawDetail();later(drawSheet)}));
+  R.forEach(([k,n,a,b])=>slider($("rules"),"r_"+k,n,a,b,cfg.rules[k],v=>{cfg.rules[k]=v;items.forEach(i=>{i.auto=classify(i.stat);i.ok=false});drawDetail();later(drawSheet);$("ptitle").textContent=G[groupOf(it)]+" 계열 프리셋"}));
+  $("rules").onchange=()=>drawControls();
+  slider($("scope"),"strength","전체 강도(%)",0,100,cfg.strength,v=>{cfg.strength=v;changed()});
+  slider($("scope"),"tol","피부 허용폭",10,60,cfg.tol,v=>{cfg.tol=v;later(()=>{items.forEach(i=>{analyze(i);i.ok=false});drawDetail();drawSheet()})});
+  const b=document.createElement("button");b.textContent=cfg.skinOnly?"현재: 피부만 보정":"현재: 이미지 전체 보정";
+  b.onclick=()=>{cfg.skinOnly=!cfg.skinOnly;changed();drawControls()};$("scope").append(b);
+}
+function all(){drawSheet();drawDetail();drawControls()}
+
+function addImage(name,data){const it={name,data,own:zero(),manual:null};analyze(it);return it}
+$("files").onchange=async e=>{
+  const list=[...e.target.files];if(!list.length)return;
+  const loaded=[],bad=[];
+  for(const [n,f] of list.entries()){
+    $("msg").textContent=`분석 중 ${n+1}/${list.length}`;
+    try{
+      const bm=await createImageBitmap(f,{premultiplyAlpha:"none",colorSpaceConversion:"none"});
+      if(bm.width*bm.height>1048576)throw 0;
+      const c=document.createElement("canvas");c.width=bm.width;c.height=bm.height;
+      const x=c.getContext("2d",{willReadFrequently:true});x.drawImage(bm,0,0);
+      loaded.push(addImage(f.name,x.getImageData(0,0,c.width,c.height)));
+    }catch(_){bad.push(f.name)}
+    await new Promise(r=>setTimeout(r));
+  }
+  if(loaded.length){items=demo?loaded:items.concat(loaded);demo=false;cur=0;filter=-1;all()}
+  $("msg").textContent=`${loaded.length}개를 불러왔습니다.`+(bad.length?` 열지 못한 파일(손상 또는 1024×1024 초과): ${bad.join(", ")}`:"");
+  e.target.value="";
+};
+
+let dl=null;if(window.claude?.use)window.claude.use("downloads").then(d=>dl=d);
+async function save(filename,blob){
+  try{
+    if(dl)await dl.save({filename,data:blob});
+    else if(window.claude)throw{code:"unavailable"};
+    else{const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}
+    $("msg").textContent=filename+" 저장을 요청했습니다.";
+  }catch(e){$("msg").textContent=e.code==="declined"?"저장을 취소했습니다.":"이 화면에서는 저장할 수 없습니다. 브라우저에서 다시 열어 주세요."}
+}
+const CRC=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0});
+function zip(files){
+  const parts=[],dir=[],enc=new TextEncoder();let off=0,dsize=0;
+  const head=a=>{const out=[];for(const [v,s] of a)for(let i=0;i<s;i++)out.push((v>>>(8*i))&255);return new Uint8Array(out)};
+  for(const [name,data] of files){
+    const nm=enc.encode(name);let c=~0;for(const x of data)c=CRC[(c^x)&255]^(c>>>8);c=~c>>>0;
+    const common=[[20,2],[0x800,2],[0,2],[0,2],[33,2],[c,4],[data.length,4],[data.length,4],[nm.length,2],[0,2]];
+    const lh=head([[0x04034b50,4],...common]);parts.push(lh,nm,data);
+    const ch=head([[0x02014b50,4],[20,2],...common,[0,2],[0,2],[0,2],[0,4],[off,4]]);dir.push(ch,nm);dsize+=ch.length+nm.length;
+    off+=lh.length+nm.length+data.length;
+  }
+  return new Blob([...parts,...dir,head([[0x06054b50,4],[0,4],[files.length,2],[files.length,2],[dsize,4],[off,4],[0,2]])],{type:"application/zip"});
+}
+$("zip").onclick=async()=>{
+  $("msg").textContent="ZIP 만드는 중";
+  const files=[],used=new Set(),report=["file,group,manual,keep_original,approved"];
+  for(const it of items){
+    const c=document.createElement("canvas");put(c,render(it));
+    const blob=await new Promise(r=>c.toBlob(r,"image/png"));
+    const base=it.name.replace(/\.[^.]+$/,"");let name=base+"_adj.png",n=2;
+    while(used.has(name.toLowerCase()))name=`${base}_${n++}_adj.png`;used.add(name.toLowerCase());
+    files.push([name,new Uint8Array(await blob.arrayBuffer())]);
+    report.push(`"${it.name.replace(/"/g,'""')}",${G[groupOf(it)]},${it.manual!=null},${!!it.keep},${!!it.ok}`);
+  }
+  files.push(["report.csv",new TextEncoder().encode("﻿"+report.join("\n"))]);
+  save("facetone_output.zip",zip(files));
+};
+$("psave").onclick=()=>{
+  const faces=Object.fromEntries(items.filter(()=>!demo).map(i=>[i.name,{manual:i.manual,keep:!!i.keep,own:i.own}]));
+  save("facetone_settings.json",new Blob([JSON.stringify({version:1,cfg,faces},null,2)]));
+};
+$("pload").onchange=async e=>{
+  try{
+    const j=JSON.parse(await e.target.files[0].text()),num=(v,d)=>Number.isFinite(v)?v:d,c=j.cfg;
+    const next={presets:defaults().map((p,i)=>{for(const k in p)p[k]=num(c.presets[i][k],p[k]);return p}),rules:{...cfg.rules},strength:num(c.strength,100),tol:num(c.tol,28),skinOnly:c.skinOnly!==false};
+    for(const k in next.rules)next.rules[k]=num(c.rules[k],next.rules[k]);
+    cfg=next;
+    items.forEach(it=>{const f=!demo&&j.faces?.[it.name];if(f){it.manual=Number.isInteger(f.manual)&&f.manual>=0&&f.manual<G.length?f.manual:null;it.keep=!!f.keep;for(const k in it.own)it.own[k]=num(f.own?.[k],0)}analyze(it);it.ok=false});
+    all();$("msg").textContent="설정을 불러왔습니다.";
+  }catch(_){$("msg").textContent="설정 파일을 읽지 못했습니다. facetone_settings.json 파일을 골라 주세요."}
+  e.target.value="";
+};
+
+$("group").append(new Option("자동 분류 따름",-1),...G.map((g,i)=>new Option(g,i)));
+$("group").onchange=e=>{const it=items[cur];it.manual=+e.target.value<0?null:+e.target.value;it.ok=false;all()};
+$("mask").onclick=()=>{view=view==="mask"?"":"mask";drawDetail()};
+$("diff").onclick=()=>{view=view==="diff"?"":"diff";drawDetail()};
+$("revert").onclick=()=>{const it=items[cur];it.keep=!it.keep;it.ok=false;drawDetail();drawSheet()};
+$("ok").onclick=()=>{const it=items[cur];it.ok=!it.ok;drawDetail();drawSheet()};
+$("preset0").onclick=()=>{const g=groupOf(items[cur]);cfg.presets[g]=defaults()[g];changed();drawControls()};
+
+function sample(name,skin){
+  const c=document.createElement("canvas");c.width=c.height=128;const x=c.getContext("2d",{willReadFrequently:true});
+  const e=(cx,cy,rx,ry,f)=>{x.fillStyle=f;x.beginPath();x.ellipse(cx,cy,rx,ry,0,0,7);x.fill()};
+  const g=x.createRadialGradient(58,50,8,64,66,70);g.addColorStop(0,`rgb(${skin.map(v=>Math.min(255,v+18))})`);g.addColorStop(1,`rgb(${skin.map(v=>v*.74|0)})`);
+  x.fillStyle=g;x.fillRect(0,0,128,128);
+  e(64,4,76,22,"#231c19");
+  for(const cx of[43,85]){e(cx,50,14,3,"#2b201c");e(cx,60,9,4,"#ddd8d2");e(cx,60,3.5,3.5,"#33261f")}
+  e(64,82,11,4,`rgb(${skin.map(v=>v*.8|0)})`);e(64,99,19,5,`rgb(${skin[0]*.82|0},${skin[1]*.58|0},${skin[2]*.62|0})`);
+  return addImage(name,x.getImageData(0,0,128,128));
+}
+items=[["예시 A",[214,172,112]],["예시 B",[204,128,112]],["예시 C",[176,148,142]],["예시 D",[196,148,120]],["예시 E",[112,76,58]],["예시 F",[160,112,80]]].map(a=>sample(...a));
+all();
+</script>
+
+</body></html>
