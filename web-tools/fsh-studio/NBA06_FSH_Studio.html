@@ -83,7 +83,7 @@ function encodeDxt3Block(px,out,off){
  let ab=0n;for(let i=0;i<16;i++){const a=Math.max(0,Math.min(15,Math.round(px[i][3]*15/255)));ab|=BigInt(a)<<BigInt(i*4);}
  for(let i=0;i<8;i++)out[off+i]=Number((ab>>BigInt(i*8))&255n);
  let c0=rgb565(...hi),c1=rgb565(...lo);
- if(c0<=c1){if(c0<65535)c0=c1+1;else c1=c0-1;}
+ if(c0<c1){const t=c0;c0=c1;c1=t;}if(c0===c1){if(c0>0)c1=c0-1;else c0=1;}
  const p0=unpack565(c0),p1=unpack565(c1),pal=[p0,p1,[0,1,2].map(c=>Math.round((2*p0[c]+p1[c])/3)),[0,1,2].map(c=>Math.round((p0[c]+2*p1[c])/3))];
  let bits=0n;for(let i=0;i<16;i++){let best=0,bd=Infinity;for(let k=0;k<4;k++){let d=0;for(let c=0;c<3;c++){const z=px[i][c]-pal[k][c];d+=z*z;}if(d<bd){bd=d;best=k;}}bits|=BigInt(best)<<BigInt(i*2);}
  put16le(out,off+8,c0);put16le(out,off+10,c1);for(let i=0;i<4;i++)out[off+12+i]=Number((bits>>BigInt(i*8))&255n);
