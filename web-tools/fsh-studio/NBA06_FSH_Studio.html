@@ -24,18 +24,18 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 <label>제거 강도 <output id="tolVal">45</output><br><input id="tolerance" type="range" min="0" max="180" value="45"></label>
 <label>가장자리 부드럽게 <output id="softVal">25</output><br><input id="softness" type="range" min="0" max="100" value="25"></label>
 </div>
-<p><button id="processBtn" disabled>배경 제거 및 알파 생성</button> <button id="downloadBtn" disabled>투명 PNG 저장</button></p>
+<p><button id="processBtn" disabled>배경 제거 및 알파 생성</button> <button id="downloadBtn" disabled>투명 PNG 저장</button> <button id="encodeBtn" disabled>DXT3 알파 인코딩</button> <button id="downloadDxtBtn" disabled>DXT3 저장</button></p>
 <canvas id="preview" width="1" height="1"></canvas>
-<p id="alphaInfo" class="muted">처리 결과가 여기에 표시됩니다.</p></section>
+<p id="alphaInfo" class="muted">처리 결과가 여기에 표시됩니다.</p><p id="dxtInfo" class="muted">DXT3 인코딩 결과가 여기에 표시됩니다. 4×4 블록, 명시적 4-bit 알파, RGB DXT 컬러 블록, 전체 밉맵을 생성합니다.</p></section>
 <section class="panel"><h2>2. FSH 파일 분석</h2><div class="drop">NBA Live 06 FSH 선택<input id="fshFile" type="file" accept=".fsh,.bin"></div><p id="fshInfo" class="muted">FSH 파일을 선택하면 ShpF 디렉터리를 읽습니다.</p><div id="fshStatus" class="status">대기 중</div></section>
 </div>
 <section class="panel"><h2>텍스처 항목 목록</h2><div style="overflow:auto"><table><thead><tr><th>이름</th><th>포맷 코드</th><th>크기</th><th>밉맵</th><th>오프셋</th><th>항목 크기</th></tr></thead><tbody id="entries"><tr><td colspan="6" class="muted">FSH 파일을 먼저 선택하세요.</td></tr></tbody></table></div></section>
-<section class="panel"><h2>현재 지원 범위</h2><ul><li><span class="pill">작동</span> PNG/JPG 불러오기, 초록·검정·마젠타·흰색·사용자 지정 크로마키 제거</li><li><span class="pill">작동</span> 제거 강도·가장자리 부드러움 조절, 알파 PNG 다운로드</li><li><span class="pill">작동</span> 알려진 ShpF 디렉터리 구조의 항목 목록과 포맷 코드 읽기</li><li><span class="pill">다음 개발 단계</span> 기존 FSH 항목 교체용 DXT3/알파 포맷 인코더 및 밉맵 생성</li><li><span class="pill">다음 개발 단계</span> FSH 재구성·저장·바이트 단위 무결성 검사</li></ul><p class="warning">주의: 현재 버전은 이미지 배경 제거와 FSH 분석까지 지원합니다. FSH 내부 텍스처 교체·저장은 아직 지원하지 않습니다.</p></section>
+<section class="panel"><h2>현재 지원 범위</h2><ul><li><span class="pill">작동</span> PNG/JPG 불러오기, 초록·검정·마젠타·흰색·사용자 지정 크로마키 제거</li><li><span class="pill">작동</span> 제거 강도·가장자리 부드러움 조절, 알파 PNG 다운로드</li><li><span class="pill">작동</span> 알려진 ShpF 디렉터리 구조의 항목 목록과 포맷 코드 읽기</li><li><span class="pill">작동</span> DXT3 4-bit 알파 + DXT 컬러 블록 인코딩, 전체 밉맵 생성 및 바이너리 저장</li><li><span class="pill">다음 개발 단계</span> FSH 재구성·저장·바이트 단위 무결성 검사</li></ul><p class="warning">주의: 현재 버전은 이미지 배경 제거와 FSH 분석까지 지원합니다. FSH 내부 텍스처 교체·저장은 아직 지원하지 않습니다.</p></section>
 <footer>모든 처리는 브라우저 안에서 수행됩니다. 파일은 서버로 업로드되지 않습니다.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let sourceImage=null, processedCanvas=null;
+let sourceImage=null, processedCanvas=null, dxt3Bytes=null;
 const preview=$('preview');
 function hexRgb(hex){return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]}
 function selectedKey(){const m=$('keyMode').value;return m==='green'?[0,255,0]:m==='black'?[0,0,0]:m==='magenta'?[255,0,255]:m==='white'?[255,255,255]:hexRgb($('keyColor').value)}
@@ -46,7 +46,7 @@ $('pngFile').addEventListener('change',async e=>{
  try{sourceImage=await createImageBitmap(f);preview.width=sourceImage.width;preview.height=sourceImage.height;
  const ctx=preview.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,preview.width,preview.height);ctx.drawImage(sourceImage,0,0);
  $('pngInfo').textContent=f.name+' · '+sourceImage.width+' × '+sourceImage.height+' · '+(f.type||'이미지');
- $('processBtn').disabled=false;$('downloadBtn').disabled=true;processedCanvas=null;
+ $('processBtn').disabled=false;$('downloadBtn').disabled=true;$('encodeBtn').disabled=true;$('downloadDxtBtn').disabled=true;processedCanvas=null;dxt3Bytes=null;
  $('alphaInfo').textContent='원본 미리보기입니다. 배경 방식과 강도를 선택하고 처리하세요.';
  }catch(err){$('pngInfo').textContent='이미지 읽기 실패: '+err.message}
 });
@@ -67,11 +67,52 @@ $('processBtn').addEventListener('click',()=>{
  ctx.putImageData(img,0,0);processedCanvas=document.createElement('canvas');processedCanvas.width=preview.width;processedCanvas.height=preview.height;
  processedCanvas.getContext('2d').putImageData(img,0,0);
  $('alphaInfo').textContent='처리 완료 · 제거 '+removed.toLocaleString()+' px · 반투명 '+partial.toLocaleString()+' px · 유지 '+kept.toLocaleString()+' px';
- $('downloadBtn').disabled=false;
+ $('downloadBtn').disabled=false;$('encodeBtn').disabled=false;
 });
 $('downloadBtn').addEventListener('click',()=>{
  if(!processedCanvas)return;processedCanvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='fsh_studio_keyed.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png');
 });
+
+function rgb565(r,g,b){return ((Math.round(r*31/255)<<11)|(Math.round(g*63/255)<<5)|Math.round(b*31/255))&65535}
+function unpack565(c){return [Math.round(((c>>11)&31)*255/31),Math.round(((c>>5)&63)*255/63),Math.round((c&31)*255/31)]}
+function put16le(a,o,v){a[o]=v&255;a[o+1]=(v>>8)&255}
+function encodeDxt3Block(px,out,off){
+ let amin=255,amax=0,lo=[255,255,255],hi=[0,0,0];
+ for(let i=0;i<16;i++){const p=px[i];amin=Math.min(amin,p[3]);amax=Math.max(amax,p[3]);for(let c=0;c<3;c++){lo[c]=Math.min(lo[c],p[c]);hi[c]=Math.max(hi[c],p[c]);}}
+ // DXT3 stores explicit 4-bit alpha, low nibble first.
+ let ab=0n;for(let i=0;i<16;i++){const a=Math.max(0,Math.min(15,Math.round(px[i][3]*15/255)));ab|=BigInt(a)<<BigInt(i*4);}
+ for(let i=0;i<8;i++)out[off+i]=Number((ab>>BigInt(i*8))&255n);
+ let c0=rgb565(...hi),c1=rgb565(...lo);
+ if(c0<=c1){if(c0<65535)c0=c1+1;else c1=c0-1;}
+ const p0=unpack565(c0),p1=unpack565(c1),pal=[p0,p1,[0,1,2].map(c=>Math.round((2*p0[c]+p1[c])/3)),[0,1,2].map(c=>Math.round((p0[c]+2*p1[c])/3))];
+ let bits=0n;for(let i=0;i<16;i++){let best=0,bd=Infinity;for(let k=0;k<4;k++){let d=0;for(let c=0;c<3;c++){const z=px[i][c]-pal[k][c];d+=z*z;}if(d<bd){bd=d;best=k;}}bits|=BigInt(best)<<BigInt(i*2);}
+ put16le(out,off+8,c0);put16le(out,off+10,c1);for(let i=0;i<4;i++)out[off+12+i]=Number((bits>>BigInt(i*8))&255n);
+}
+function encodeDxt3Level(imageData,w,h){
+ const pw=Math.ceil(w/4)*4,ph=Math.ceil(h/4)*4,data=imageData.data,out=new Uint8Array((pw/4)*(ph/4)*16);let o=0;
+ for(let by=0;by<ph;by+=4)for(let bx=0;bx<pw;bx+=4){const px=[];for(let y=0;y<4;y++)for(let x=0;x<4;x++){const sx=Math.min(w-1,bx+x),sy=Math.min(h-1,by+y),i=(sy*w+sx)*4;px.push([data[i],data[i+1],data[i+2],data[i+3]]);}encodeDxt3Block(px,out,o);o+=16;}
+ return out;
+}
+function downsampleRgba(src,w,h){
+ const nw=Math.max(1,Math.floor(w/2)),nh=Math.max(1,Math.floor(h/2)),out=new Uint8ClampedArray(nw*nh*4);
+ for(let y=0;y<nh;y++)for(let x=0;x<nw;x++)for(let c=0;c<4;c++){let sum=0,n=0;for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const sx=Math.min(w-1,x*2+dx),sy=Math.min(h-1,y*2+dy);sum+=src[(sy*w+sx)*4+c];n++;}out[(y*nw+x)*4+c]=Math.round(sum/n);}
+ return {data:out,width:nw,height:nh};
+}
+function encodeDxt3MipChain(canvas){
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});let w=canvas.width,h=canvas.height,im=ctx.getImageData(0,0,w,h),parts=[],dims=[];
+ while(true){parts.push(encodeDxt3Level(im,w,h));dims.push(w+'x'+h);if(w===1&&h===1)break;const n=downsampleRgba(im.data,w,h);w=n.width;h=n.height;im={data:n.data};}
+ const total=parts.reduce((n,p)=>n+p.length,0),out=new Uint8Array(total);let at=0;for(const p of parts){out.set(p,at);at+=p.length;}return {bytes:out,levels:parts.length,dims};
+}
+$('encodeBtn').addEventListener('click',()=>{
+ if(!processedCanvas){$('dxtInfo').textContent='먼저 배경 제거 및 알파 생성을 실행하세요.';return;}
+ try{const r=encodeDxt3MipChain(processedCanvas);dxt3Bytes=r.bytes;$('downloadDxtBtn').disabled=false;
+ $('dxtInfo').textContent='DXT3 인코딩 완료 · '+processedCanvas.width+'×'+processedCanvas.height+' · '+r.levels+' mip levels ('+r.dims.join(' → ')+') · '+dxt3Bytes.length.toLocaleString()+' bytes · 4-bit explicit alpha';
+ }catch(err){dxt3Bytes=null;$('downloadDxtBtn').disabled=true;$('dxtInfo').textContent='DXT3 인코딩 실패: '+err.message;}
+});
+$('downloadDxtBtn').addEventListener('click',()=>{
+ if(!dxt3Bytes)return;const blob=new Blob([dxt3Bytes],{type:'application/octet-stream'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='fsh_texture_dxt3_mips.bin';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+
 function u32be(v,o){return v.getUint32(o,false)}
 $('fshFile').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
