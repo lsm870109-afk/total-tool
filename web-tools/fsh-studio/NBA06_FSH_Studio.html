@@ -137,7 +137,7 @@ function rebuildFshWithDxt3(sourceBytes,entry,encoded){
  const src=new Uint8Array(sourceBytes),parsed=parseFshDirectory(sourceBytes),target=parsed.entries.find(e=>e.recPos===entry.recPos);
  if(!target)throw Error('선택한 디렉터리 항목을 찾을 수 없습니다.');
  const oldHeader=src.slice(target.off,target.off+32),newChunk=new Uint8Array(32+encoded.length);newChunk.set(oldHeader);newChunk.set(encoded,32);
- const dv=new DataView(newChunk.buffer);let d0=dv.getUint32(0,true);d0=(d0&0x0fffff00)|0x61;dv.setUint32(0,d0>>>0,true);
+ const dv=new DataView(newChunk.buffer);let d0=dv.getUint32(0,true);d0=(d0&0xffffff00)|0x61;dv.setUint32(0,d0>>>0,true);
  const sorted=[...parsed.entries].sort((a,b)=>a.off-b.off),chunks=[];let cursor=parsed.firstData,outputPos=parsed.firstData;
  const outParts=[src.slice(0,parsed.firstData)];let newTargetOffset=-1;
  for(const e of sorted){
