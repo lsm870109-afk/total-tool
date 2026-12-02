@@ -200,7 +200,7 @@ $('f1').onchange=async e=>{
   }catch(err){$('s1').className='msg err';$('s1').textContent='오류: '+err.message}
 };
 const sp=s=>s.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
-const esc=s=>String(s).replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function targets(){
   const onb=new Set([...document.querySelectorAll('.bk')].filter(x=>x.checked).map(x=>x.value));
   const ks=[...document.querySelectorAll('.k')].filter(x=>x.checked).map(x=>x.value);
