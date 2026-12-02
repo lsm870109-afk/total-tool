@@ -292,6 +292,12 @@ $('save').onclick=()=>{
   for(const [c,nr,nb] of S.rows){
     for(let i=0;i<6;i++)dv.setFloat32(c.pr+4*i,nr[i],true);exp.push([c.pr,nr]);n++;
     if(nb&&c.pb!==null){for(let i=0;i<6;i++)dv.setFloat32(c.pb+4*i,nb[i],true);exp.push([c.pb,nb]);n++}
+    const bo=S.ballOverrides.get(c.bank+'::'+c.name);
+    if(bo&&bo.enabled&&c.pb!==null){
+      const q=Array.from({length:6},(_,i)=>dv.getFloat32(c.pb+4*i,true));
+      q[0]=Math.fround(q[0]+Number(bo.x||0));q[1]=Math.fround(q[1]+Number(bo.y||0));q[2]=Math.fround(q[2]+Number(bo.z||0));
+      for(let i=0;i<6;i++)dv.setFloat32(c.pb+4*i,q[i],true);exp.push([c.pb,q]);n++;
+    }
   }
   // 검증: 저장한 값을 다시 읽어 확인, 파일 크기 확인
   let bad=0;for(const [p,v] of exp)for(let i=0;i<6;i++)if(dv.getFloat32(p+4*i,true)!==Math.fround(v[i]))bad++;
