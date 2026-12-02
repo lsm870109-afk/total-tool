@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NBA06 모션 높이 도구</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--ink:#1d2330;--sub:#5d6678;--line:#d9dde6;--acc:#2456d6;--acc2:#e9efff;--bad:#c0392b;--ok:#1b7f45;--chg:#fff3cd}
+@media (prefers-color-scheme:dark){:root{--bg:#14171d;--card:#1d222b;--ink:#e6e9ef;--sub:#9aa3b5;--line:#343b49;--acc:#7da2ff;--acc2:#26324d;--bad:#ff7b6b;--ok:#5fd08b;--chg:#4a4020}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,-apple-system,"Malgun Gothic",sans-serif}
+.wrap{max-width:1000px;margin:0 auto;padding:16px}
+h1{font-size:20px;margin:4px 0 2px}.sub{color:var(--sub);margin:0 0 12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:0 0 12px}
+.card h2{font-size:15px;margin:0 0 8px}
+button.b{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+input[type=number],input[type=text],select{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:5px 7px;font:inherit}
+input[type=number]{width:90px}input[type=text]{width:220px}
+table{border-collapse:collapse;width:100%;font-size:13px}
+th,td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:left}th{color:var(--sub)}
+td.n{font-variant-numeric:tabular-nums}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:6px 0}
+.msg{margin:6px 0}.err{color:var(--bad)}.ok{color:var(--ok)}
+.warn{background:var(--chg);padding:6px 10px;border-radius:6px;margin:8px 0}
+.scroll{max-height:340px;overflow:auto;border:1px solid var(--line);border-radius:6px}
+label.cb{display:inline-flex;gap:5px;align-items:center}
+small,.sm{color:var(--sub)}.dis{opacity:.5;pointer-events:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>NBA Live 06 모션 높이 도구 <small>1차: 절대값</small></h1>
+<p class="sub">덩크·레이업·리바운드·블락 모션의 몸통 높이(와 공 높이)를 정한 값만큼 올립니다. 원본은 바꾸지 않고 수정본을 새로 저장합니다. 게임 폴더의 원본은 꼭 백업하세요.</p>
+<div class="warn">인게임 결과는 이 도구가 확인하지 못합니다. 몸통 높이로 쓰는 채널(<code>_r</code> 트랙 안의 값 6개짜리 채널)이 실제 몸통 높이인지는 추정입니다. 프레임 값은 건드리지 않고 채널의 최솟값과 범위만 바꿉니다(높이를 일정한 식 z′ = 바닥 + (z − 바닥)×배율로 바꾸는 것과 같습니다). 단위(피트 추정)와 선수 크기에 맞는 값은 직접 정해야 합니다.</div>
+
+<div class="card">
+ <h2>1. 파일 열기</h2>
+ <div class="row"><label>모션: <input type="file" id="f1" accept=".viv"></label> <small>xanims.viv</small><span id="s1" class="msg"></span></div>
+ <div id="banks" class="msg"></div>
+</div>
+
+<div class="card dis" id="cA">
+ <h2>2. 올릴 높이</h2>
+ <div class="row">
+  <label>더 올릴 높이 <input type="number" id="dz" value="0.5" step="0.05"></label>
+  <label>기준 정점 높이 <input type="number" id="zp" value="4.2" step="0.1"></label>
+  <label>기준 바닥 높이 <input type="number" id="z0" value="2.8" step="0.1"></label>
+  <label>방식 <select id="mode">
+   <option value="scale">기준 높이 확대 (기준 바닥 높이는 그대로, 위로 갈수록 더 올림)</option>
+   <option value="shift">전체 이동 (모든 프레임을 같이 +높이, 비교용)</option>
+  </select></label>
+  <label>공 트랙 <select id="ballm">
+   <option value="same">같은 방식으로 같이 올림</option>
+   <option value="none">올리지 않음</option>
+  </select></label>
+ </div>
+ <small>기준 확대는 높이 z를 <b>z′ = 바닥 + (z − 바닥) × 배율</b>로 바꿉니다. 배율은 기준 정점 높이에서 정확히 '더 올릴 높이'만큼 오르도록 자동 계산됩니다(배율 = 1 + 더 올릴 높이 ÷ (기준 정점 − 기준 바닥)). 모든 프레임에 같은 식을 쓰므로 이어지는 조각(예: THWK, THWK1, THWK2)끼리 높이가 끊기지 않습니다. 기준 바닥 높이(서 있을 때 몸통 높이 추정값)는 변하지 않아야 발이 뜨지 않습니다.</small>
+ <div class="msg" id="kinfo"></div>
+ <h2 style="margin-top:12px">3. 대상 고르기</h2>
+ <div class="row" id="kw">
+  <label class="cb"><input type="checkbox" class="k" value="DNK" checked>덩크(DNK)</label>
+  <label class="cb"><input type="checkbox" class="k" value="LAY" checked>레이업(LAY)</label>
+  <label class="cb"><input type="checkbox" class="k" value="REB">리바운드(REB)</label>
+  <label class="cb"><input type="checkbox" class="k" value="BLK">블락(BLK)</label>
+ </div>
+ <div class="row">
+  <label>이름에 추가로 포함(쉼표) <input type="text" id="inc" placeholder="예: HANG"></label>
+  <label>제외 <input type="text" id="exc" placeholder="예: M,MIRROR"></label>
+ </div>
+ <div class="row" id="bankChecks"></div>
+ <div class="msg" id="cnt"></div>
+ <div class="scroll"><table id="prev"></table></div>
+ <div class="row"><button class="b" id="save">수정본 저장 (xanims.viv)</button><span id="r" class="msg"></span></div>
+</div>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const SH=0x40;
+function parseViv(buf){
+  const dv=new DataView(buf),u8=new Uint8Array(buf);
+  if(u8.length<16||String.fromCharCode(u8[0],u8[1],u8[2],u8[3])!=='BIGF') throw new Error('viv(BIGF) 파일이 아닙니다.');
+  const n=dv.getUint32(8,false);let p=16;const ents={};
+  for(let i=0;i<n;i++){
+    const off=dv.getUint32(p,false),sz=dv.getUint32(p+4,false);
+    let z=p+8;while(z<u8.length&&u8[z]!==0)z++;
+    if(z>=u8.length) throw new Error('viv 목록이 손상됐습니다.');
+    ents[new TextDecoder().decode(u8.subarray(p+8,z))]={off,sz};
+    p=z+1;
+  }
+  return {dv,u8,ents};
+}
+function download(bytes,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+  a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+}
+const readFile=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(r.result);r.onerror=()=>rej(r.error);r.readAsArrayBuffer(f)});
+const tick=()=>new Promise(r=>setTimeout(r,0));
+const on=(id,v)=>$(id).classList.toggle('dis',!v);
+function analyzeORD2(dv,o,n){
+  const U32=p=>dv.getUint32(o+p,true),U16=p=>dv.getUint16(o+p,true),U8=p=>dv.getUint8(o+p);
+  const cstr=v=>{
+    const p=v+SH;if(!(p>0&&p<n-2))return null;
+    const lim=Math.min(p+90,n);let k=p;while(k<lim&&U8(k)!==0)k++;
+    if(k>=lim||k===p)return null;
+    let s='';for(let q=p;q<k;q++){const c=U8(q);if(c<32||c>=127)return null;s+=String.fromCharCode(c)}
+    return s;
+  };
+  // 복합 애니메이션 객체
+  const comp=new Map();
+  for(let q=0;q<n-SH-16;q+=4){
+    if((U32(q+SH)&0xffff)!==0x000f)continue;
+    const nc=U16(q+SH+8),nf=U16(q+SH+10);
+    if(nc<1||nc>8||nf>=5000||q+SH+12+4*nc>n)continue;
+    const offs=[];let ok=true;
+    for(let i=0;i<nc;i++){const x=U32(q+SH+12+4*i);if(!(x+SH+4>0&&x+SH+4<n)){ok=false;break}offs.push(x)}
+    if(ok)comp.set(q,{nc,nf,offs});
+  }
+  // 이름 배열(가장 긴 문자열 포인터 연속 구간)
+  let best=null,i=SH;
+  while(i<n-4){
+    if(cstr(U32(i))!==null){
+      const a=i;while(i<n-4&&cstr(U32(i))!==null)i+=4;
+      const cnt=(i-a)/4;
+      if(cnt>=5&&(!best||cnt>best.cnt)){
+        let has=false;for(let k=0;k<cnt;k++){if(cstr(U32(a+4*k)).endsWith('_ball')){has=true;break}}
+        if(has)best={a,cnt};
+      }
+    }else i+=4;
+  }
+  if(!best)throw new Error('이름 목록을 찾지 못했습니다.');
+  const {a:na,cnt}=best;
+  const names=[];for(let k=0;k<cnt;k++)names.push(cstr(U32(na+4*k)));
+  // 애니메이션 배열: 이름과 짝이 되는 후보 중 점수가 가장 높은 것
+  const step=Math.max(1,Math.floor(cnt/12));let bestA=null,bestSc=-1;
+  for(let q=SH;q<n-4*cnt;q+=4){
+    if(q===na)continue;
+    let hits=0;
+    for(let k=0;k<cnt;k+=step){
+      const v=U32(q+4*k);
+      if(v+SH>0&&v+SH<n-4&&(U32(v+SH)&0xffff)===0x000f)hits++;
+    }
+    if(hits<11)continue;
+    let sc=0;
+    for(let k=0;k<cnt;k++){
+      if(!names[k].endsWith('_ball'))continue;
+      const c=comp.get(U32(q+4*k));
+      if(c&&c.nc===1&&(U32(c.offs[0]+SH)&0xffff)===0x14)sc++;
+    }
+    if(sc>bestSc){bestSc=sc;bestA=q}
+  }
+  if(bestA===null||bestSc<1)throw new Error('애니메이션 목록을 찾지 못했습니다.');
+  const anims=[];for(let k=0;k<cnt;k++)anims.push(U32(bestA+4*k));
+  return {names,anims,comp};
+}
+const S={buf:null,list:[],banks:[]};
+$('f1').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  $('s1').className='msg';$('s1').textContent='읽는 중...';on('cA',false);
+  try{
+    const buf=await readFile(f);const v=parseViv(buf);
+    S.buf=buf;S.list=[];S.banks=[];const fails=[],rows=[];
+    const keys=Object.keys(v.ents).filter(k=>/^xmcp.*\.ord$/i.test(k));
+    if(!keys.length)throw new Error('xmcp*.ord 가 들어 있는 xanims.viv 가 아닙니다.');
+    for(const k of keys){
+      const {off,sz}=v.ents[k];
+      $('s1').textContent='분석 중... '+k;await tick();
+      if(v.u8[off]!==0x7f||v.u8[off+1]!==0x45){fails.push(k+'(압축됨)');continue}
+      let R;try{R=analyzeORD2(v.dv,off,sz)}catch(err){fails.push(k);continue}
+      const bank=k.replace(/\.ord$/i,'');S.banks.push(bank);
+      const by=new Map();
+      R.names.forEach((nm,i)=>{const u=nm.lastIndexOf('_');if(u<0)return;
+        const base=nm.slice(0,u),suf=nm.slice(u+1);
+        if(!by.has(base))by.set(base,{});by.get(base)[suf]=R.anims[i]});
+      let c=0;
+      for(const [base,t] of by){
+        const ch=(key)=>{const cp=t[key]!==undefined?R.comp.get(t[key]):null;if(!cp)return null;
+          const offs=cp.offs.filter(x=>(v.dv.getUint16(off+x+SH,true))===0x14);
+          if(!offs.length)return null;const x=offs[offs.length-1];return off+x+SH+0x14};
+        const pr=ch('r'),pb=ch('ball');
+        if(pr===null)continue;
+        const rd=p=>[0,1,2,3,4,5].map(i=>v.dv.getFloat32(p+4*i,true));
+        S.list.push({bank,name:base,pr,pb,fr:rd(pr),fb:pb===null?null:rd(pb)});c++;
+      }
+      rows.push([bank,c]);
+    }
+    if(!S.list.length)throw new Error('몸통 높이 채널을 찾지 못했습니다.');
+    $('s1').className='msg ok';
+    $('s1').textContent='모션 '+S.list.length+'개'+(fails.length?' (읽지 못한 묶음: '+fails.join(', ')+')':'');
+    $('banks').innerHTML='<small>'+rows.map(r=>r[0]+' '+r[1]).join(' · ')+'</small>';
+    $('bankChecks').innerHTML=S.banks.map(b=>'<label class="cb"><input type="checkbox" class="bk" value="'+b+'" checked>'+b+'</label>').join('');
+    document.querySelectorAll('.bk,.k').forEach(x=>x.onchange=refresh);
+    on('cA',true);refresh();
+  }catch(err){$('s1').className='msg err';$('s1').textContent='오류: '+err.message}
+};
+const sp=s=>s.split(',').map(x=>x.trim().toUpperCase()).filter(Boolean);
+function targets(){
+  const onb=new Set([...document.querySelectorAll('.bk')].filter(x=>x.checked).map(x=>x.value));
+  const ks=[...document.querySelectorAll('.k')].filter(x=>x.checked).map(x=>x.value);
+  const inc=sp($('inc').value),exc=sp($('exc').value);
+  return S.list.filter(c=>{
+    if(!onb.has(c.bank))return false;
+    const U=c.name.toUpperCase();
+    if(ks.length&&!ks.some(k=>U.includes(k)))return false;
+    if(inc.length&&!inc.some(w=>U.includes(w)))return false;
+    if(exc.some(w=>U.includes(w)))return false;
+    return true;
+  });
+}
+const dzv=()=>{const v=parseFloat($('dz').value);return Number.isFinite(v)?v:NaN};
+/* 채널 6개 값: [최솟값 xyz, 범위 xyz]. z만 바꾼다. 높이 z′ = z0 + (z − z0)·k 는 최솟값·범위에 그대로 적용된다(선형). */
+function params(){
+  const dz=parseFloat($('dz').value),zp=parseFloat($('zp').value),z0=parseFloat($('z0').value);
+  const ok=[dz,zp,z0].every(Number.isFinite)&&dz!==0&&zp>z0;
+  return {dz,zp,z0,ok,k:ok?1+dz/(zp-z0):1};
+}
+function newF(f,mode,P){
+  if(!(f[2]>=1&&f[2]<8)) return null;          // 몸통 높이로 보기 어려운 값(자리표시 11.94, 0 등)은 건너뜀
+  const r=f.slice();
+  if(mode==='shift') r[2]=Math.fround(f[2]+P.dz);
+  else{r[2]=Math.fround(P.z0+(f[2]-P.z0)*P.k);r[5]=Math.fround(f[5]*P.k)}
+  return r;
+}
+function refresh(){
+  const t=targets(),P=params(),mode=$('mode').value,bm=$('ballm').value,ok=P.ok;
+  $('kinfo').textContent=ok?('배율 '+P.k.toFixed(3)+' ('+(mode==='scale'?'바닥 '+P.z0.toFixed(2)+' 이상에서 위로 갈수록 더 오름':'전체 이동')+')'):'';
+  let skip=0;let h='<tr><th>묶음</th><th>모션</th><th>몸통 z 범위</th><th>공 z 범위</th></tr>';
+  const rows=[];
+  for(const c of t){
+    const nr=ok?newF(c.fr,mode,P):null;
+    if(ok&&!nr){skip++;continue}
+    let nb=null;if(bm==='same'&&c.fb&&ok)nb=newF(c.fb,mode,P);
+    rows.push([c,nr,nb]);
+  }
+  $('cnt').className='msg'+(ok?'':' err');
+  $('cnt').textContent=(ok?'':'높이는 0이 아닌 숫자, 기준 정점은 기준 바닥보다 커야 합니다.  ')+'대상 '+t.length+'개 중 수정 '+rows.length+'개, 건너뜀 '+skip+'개(몸통 높이로 보기 어려운 값)';
+  const f2=x=>x.toFixed(2);
+  const rg=(f,n)=>f2(f[2])+' ~ '+f2(f[2]+f[5])+(n?' → '+f2(n[2])+' ~ '+f2(n[2]+n[5]):'');
+  for(const [c,nr,nb] of rows.slice(0,300))
+    h+='<tr><td>'+c.bank+'</td><td>'+c.name+'</td><td class="n">'+rg(c.fr,nr)+'</td><td class="n">'+(c.fb?rg(c.fb,nb):'(없음)')+'</td></tr>';
+  if(rows.length>300)h+='<tr><td colspan="4"><small>… 나머지 '+(rows.length-300)+'개는 표시하지 않습니다 (저장에는 모두 적용됩니다)</small></td></tr>';
+  $('prev').innerHTML=h;
+  $('save').disabled=!ok||!rows.length;
+  S.rows=rows;
+}
+['dz','zp','z0','mode','ballm','inc','exc'].forEach(i=>$(i).oninput=refresh);
+$('save').onclick=()=>{
+  const out=new Uint8Array(S.buf.slice(0)),dv=new DataView(out.buffer);
+  const exp=[];let n=0;
+  for(const [c,nr,nb] of S.rows){
+    for(let i=0;i<6;i++)dv.setFloat32(c.pr+4*i,nr[i],true);exp.push([c.pr,nr]);n++;
+    if(nb&&c.pb!==null){for(let i=0;i<6;i++)dv.setFloat32(c.pb+4*i,nb[i],true);exp.push([c.pb,nb]);n++}
+  }
+  // 검증: 저장한 값을 다시 읽어 확인, 파일 크기 확인
+  let bad=0;for(const [p,v] of exp)for(let i=0;i<6;i++)if(dv.getFloat32(p+4*i,true)!==Math.fround(v[i]))bad++;
+  if(out.length!==S.buf.byteLength||bad){$('r').className='msg err';$('r').textContent='검증 실패: 저장하지 않았습니다.';return}
+  download(out,'xanims.viv');
+  window.__saved={bytes:out,count:n};
+  $('r').className='msg ok';$('r').textContent=S.rows.length+'개 모션(채널 '+n+'개)을 수정해 저장했습니다. 파일 크기는 원본과 같습니다. 게임 검증 전입니다.';
+};
+</script>
+</body>
+</html>
