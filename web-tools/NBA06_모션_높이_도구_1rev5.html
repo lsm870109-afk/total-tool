@@ -219,13 +219,19 @@ function drawCurve(){
  const xy=curveDraft.map((v,i)=>[48+452*CURVE_X[i],curveSvgY(v)]);
  $('curvePath').setAttribute('d',xy.map((p,i)=>(i?'L':'M')+p[0].toFixed(1)+' '+p[1].toFixed(1)).join(' '));
  pts.innerHTML=xy.map((p,i)=>'<circle class="curve-point" data-i="'+i+'" cx="'+p[0]+'" cy="'+p[1]+'" r="7"></circle>').join('');
- pts.querySelectorAll('.curve-point').forEach(el=>{
-  el.addEventListener('pointerdown',e=>{if(Number(el.dataset.i)===0||Number(el.dataset.i)===4)return;curveDrag=Number(el.dataset.i);el.setPointerCapture(e.pointerId);e.preventDefault()});
-  el.addEventListener('pointermove',e=>{if(curveDrag<0)return;const rect=$('curvePlot').getBoundingClientRect(),y=(e.clientY-rect.top)*(250/rect.height);curveDraft[curveDrag]=Math.max(0,Math.min(1,(210-y)/192));drawCurve();});
-  el.addEventListener('pointerup',()=>{curveDrag=-1;$('curvePreset').value='custom'});
-  el.addEventListener('pointercancel',()=>{curveDrag=-1});
- });
 }
+$('curvePlot').addEventListener('pointerdown',e=>{
+ const point=e.target.closest('.curve-point');if(!point)return;
+ const i=Number(point.dataset.i);if(i===0||i===4)return;
+ curveDrag=i;$('curvePlot').setPointerCapture(e.pointerId);e.preventDefault();
+});
+$('curvePlot').addEventListener('pointermove',e=>{
+ if(curveDrag<0)return;
+ const rect=$('curvePlot').getBoundingClientRect(),y=(e.clientY-rect.top)*(250/rect.height);
+ curveDraft[curveDrag]=Math.max(0,Math.min(1,(210-y)/192));drawCurve();
+});
+$('curvePlot').addEventListener('pointerup',()=>{if(curveDrag>=0){curveDrag=-1;$('curvePreset').value='custom'}});
+$('curvePlot').addEventListener('pointercancel',()=>{curveDrag=-1});
 function loadCurveForSelection(){
  const key=curveKey(),saved=curveProfiles.get(key);
  curveDraft=(saved?saved.values:CURVE_PRESETS.linear).slice();
