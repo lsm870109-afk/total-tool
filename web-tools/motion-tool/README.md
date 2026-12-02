@@ -9,7 +9,8 @@ NBA Live 06의 `xanims.viv` 애니메이션 구조를 분석하고 점프 계열
 - `NBA06_모션_높이_도구_1rev3.html` — Rev3
 - `NBA06_모션_높이_도구_1rev4.html` — Rev4
 - `NBA06_모션_높이_도구_1rev5.html` — Rev5
-- `NBA06_모션_높이_도구_1rev6.html` — Rev6 (현재 실험 기준본)
+- `NBA06_모션_높이_도구_1rev6.html` — Rev6 (기존 기준본, 보존)
+- `NBA06_모션_높이_도구_1rev7.html` — Rev7 (드리블 액션 분류 추가)
 
 ## 버전별 변경 사항
 
@@ -21,8 +22,9 @@ NBA Live 06의 `xanims.viv` 애니메이션 구조를 분석하고 점프 계열
 | Rev4 | 액션별 공 트랙의 X(좌우)·Y(앞뒤)·Z(상하) 위치를 따로 조정하는 기능 추가. 선수 높이 조정과 공 위치 조정을 분리. |
 | Rev5 | 프레임 진행도 0~100%에 따라 높이 보정량을 배분하는 곡선 편집기 추가. Linear, Ease-in, Ease-out, Ease-in-out, 빠른 시작·끝 프리셋과 사용자 편집 제공. 곡선 설정을 JSON으로 내보낼 수 있음. |
 | Rev6 | 곡선 설계를 액션별로 관리하는 기능을 유지하고, 덩크·레이업·리바운드·블락의 대표 동작을 졸라맨 형태로 비교 미리보기하는 기능 추가. 재생·일시정지, 초기화, 프레임 진행도 조절 및 원본/보정 예시 비교 제공. |
+| Rev7 | 기존 기능은 보존하고 `DRIB` 분류를 추가. `xmcpmove`, `xmcpcut`, `xmcpcommon`, `xmcpsmrt` 등에서 이름에 `DRIB`가 포함된 드리블 관련 모션을 기존 목록·높이 조정·공 XYZ 조정 흐름에 포함. 출력 파일명은 `xanims_1rev7.viv`. |
 
-## 현재 구현 상태와 주의점
+## ## 드리블 분석 결과 (2026-12-02)\n\n`xanims.viv`는 BIGF 컨테이너이며, 확인된 항목은 17개. 애니메이션 ORD 16개 중 15개에서 기존 Rev6 분석기가 이름/애니메이션 배열을 인식했고, `xmcpcoch.ord`는 배열 매칭에 실패했으며 `xmcpwool.ord`는 ELF ORD가 아닌 별도 데이터로 분류됨.\n\n| 뱅크 | DRIB 관련 이름 수(중복 suffix 제거 기준) | 확인 예시 |\n|---|---:|---|\n| `xmcpcut.ord` | 37 | `BPHGDRIB`, `BPJOGDRIBBCK`, `BPMGJOGDRIBFWD`, `BPRUNDRIBBIG` |\n| `xmcpmove.ord` | 34 | `BPRDYDRIBCHGHND`, `BPRDYDRIBTURBOGO135`, `PSTPWRDRIBLFT`, `PSTPWRDRIBRGT` |\n| `xmcpcommon.ord` | 2 | `BPRDYDRIB`, `RECPKUPJOGDRIB` |\n| `xmcpsmrt.ord` | 1 | `BPRUNDRIBSHORT` |\n| `xmcppass.ord` | 40 | 바운스 패스/드리블 동작 명칭이 함께 포함되어 있어 전부 순수 드리블로 단정하지 않음 |\n| `xmcpscen.ord` | 8 | `SNRDDRIBBMPBIG`, `SNRODRIBBMPMED` 등 |\n\n위 숫자는 이름에 `DRIB` 문자열이 포함된 고유 모션 베이스 이름 수이며, 게임 내 실제 호출 빈도나 완전한 드리블 동작 수를 뜻하지 않음. `SPIN`, `BEHINDBACK` 등 DRIB 문자열이 없는 변형은 자동 포함되지 않음. Rev7의 DRIB 체크는 우선 이름에 `DRIB`가 들어간 모션을 선택하는 1차 분류이며, 세부 기술 분류와 실제 관절/공 키프레임 추출은 후속 작업.\n\n## 현재 구현 상태와 주의점
 
 - VIV 컨테이너와 일부 ORD 내부 구조를 읽는 분석 코드는 들어 있지만, 전체 애니메이션 키프레임과 관절 좌표를 완전히 복원하는 파서는 아직 완성되지 않았습니다.
 - 높이 조정은 실제 관절 전체를 재구성하는 방식이 아니라, 현재 분석기가 몸통 높이로 추정한 `_r` 채널의 값 범위를 보정하는 실험 방식입니다. 해당 채널이 게임 내 몸통의 실제 월드 좌표인지도 추가 검증이 필요합니다.
