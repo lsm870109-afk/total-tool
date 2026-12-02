@@ -32,7 +32,7 @@ small,.sm{color:var(--sub)}.dis{opacity:.5;pointer-events:none}
 <div class="wrap">
 <h1>NBA Live 06 모션 높이 도구 <small>1rev2: 모션별 높이</small></h1>
 <p class="sub">전체 높이 일괄 조정에 더해, 각 모션 조각마다 별도의 높이를 지정할 수 있습니다. 원본은 바꾸지 않고 수정본을 새로 저장합니다. 게임 폴더의 원본은 꼭 백업하세요.</p>
-<div class="warn">인게임 결과는 이 도구가 확인하지 못합니다. 몸통 높이로 쓰는 채널(<code>_r</code> 트랙 안의 값 6개짜리 채널)이 실제 몸통 높이인지는 추정입니다. 프레임 값은 건드리지 않고 채널의 최솟값과 범위만 바꿉니다(높이를 일정한 식 z′ = 바닥 + (z − 바닥)×배율로 바꾸는 것과 같습니다). 단위(피트 추정)와 선수 크기에 맞는 값은 직접 정해야 합니다.</div>
+<div class="warn">인게임 결과는 이 도구가 확인하지 못합니다. 몸통 높이로 쓰는 채널(<code>_r</code> 트랙 안의 값 6개짜리 채널)이 실제 몸통 높이인지는 추정입니다. 프레임 값은 건드리지 않고 채널의 최솟값과 범위만 바꿉니다(높이를 일정한 식 z′ = 바닥 + (z − 바닥)×배율로 바꾸는 것과 같습니다). 단위(피트 추정)와 선수 크기에 맞는 값은 직접 정해야 합니다. 모션별 값을 다르게 주면 조각 사이에 높이 차이가 생길 수 있으니 작은 값부터 인게임에서 확인하세요.</div>
 
 <div class="card">
  <h2>1. 파일 열기</h2>
@@ -162,7 +162,7 @@ $('f1').onchange=async e=>{
   $('s1').className='msg';$('s1').textContent='읽는 중...';on('cA',false);
   try{
     const buf=await readFile(f);const v=parseViv(buf);
-    S.buf=buf;S.list=[];S.banks=[];const fails=[],rows=[];
+    S.buf=buf;S.list=[];S.banks=[];S.overrides.clear();const fails=[],rows=[];
     const keys=Object.keys(v.ents).filter(k=>/^xmcp.*\.ord$/i.test(k));
     if(!keys.length)throw new Error('xmcp*.ord 가 들어 있는 xanims.viv 가 아닙니다.');
     for(const k of keys){
