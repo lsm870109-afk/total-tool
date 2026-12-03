@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>NBA Live 06 SD 캐릭터 aiact.viv 직접 편집 도구 v3 - 검증판</title>
+<style>
+  body { font-family: 'Malgun Gothic', sans-serif; max-width: 820px; margin: 30px auto; padding: 20px; line-height: 1.6; color: #222; background: #f9fafb; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 22px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); }
+  h1 { font-size: 22px; margin-top: 0; border-bottom: 2px solid #2563eb; padding-bottom: 10px; }
+  h2 { font-size: 17px; margin-top: 0; color: #1e40af; }
+  .desc { font-size: 13.5px; color: #555; background: #f1f5f9; padding: 12px; border-radius: 6px; margin-bottom: 15px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed #eee; }
+  .row label { font-weight: bold; font-size: 14px; max-width: 72%; }
+  .row span { font-size: 12.5px; color: #555; display: block; font-weight: normal; margin-top: 3px; }
+  .recommend { color: #2563eb; font-weight: bold; }
+  input[type="number"], input[type="text"] { width: 110px; padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; text-align: right; }
+  input[type="checkbox"] { transform: scale(1.2); margin-right: 6px; }
+  button { background: #2563eb; color: #fff; border: none; padding: 12px 20px; font-size: 15px; font-weight: bold; border-radius: 6px; cursor: pointer; width: 100%; }
+  button:hover { background: #1d4ed8; }
+  button:disabled { background: #94a3b8; cursor: not-allowed; }
+  .btn-sub { background: #475569; width: auto; padding: 7px 14px; font-size: 13px; margin-right: 6px; }
+  .btn-sub:hover { background: #334155; }
+  .preview-wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+  .canvas-box { border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; padding: 10px; text-align: center; }
+  .canvas-title { font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #334155; }
+  canvas { display: block; background: #fdfdfd; border: 1px solid #e2e8f0; }
+  #status { margin-top: 12px; font-size: 14px; font-weight: bold; color: #059669; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>NBA Live 06 SD 캐릭터 aiact.viv 직접 편집 도구 <small style="font-size:13px;color:#15803d">검증판</small></h1>
+  <div class="desc">
+    별도 추출 도구 없이 <strong>원본 <code>aiact.viv</code>를 직접 불러와</strong> 내부 파일을 추출·교체하고 새 VIV로 저장합니다. 실제 바이너리에서 확인한 NBA Live 06 전용 디렉터리 형식을 사용합니다. 덩크 판정 숫자는 실제 <code>Dunk.act</code> 필드 위치가 검증되기 전까지 참고용으로 비활성화됩니다.
+  </div>
+
+  <h2>1. 파일 열기</h2>
+  <input type="file" id="fileInput" accept=".viv,.act,.txt">
+  <div id="fileInfo" style="margin-top:8px; font-size:13px; color:#444;">게임 폴더의 <strong>aiact.viv</strong> (또는 추출된 Dunk.act) 파일을 선택하세요.</div>
+</div>
+
+<div class="card">
+  <h2>2. 덩크 판정 및 좌표 보정 수치 (초기값 = 순정 기준)</h2>
+
+  <div class="row">
+    <label>
+      <input type="checkbox" id="chkRim" checked> 림 도달 높이 판정 (기본 순정 평균: 10.2)
+      <span>
+        원래 값(10.0~10.55)을 낮춰 짧은 다리로도 림에 닿는 것으로 판정하게 합니다.<br>
+        <span class="recommend">▶ SD 캐릭터 권장 수정값: 8.5 ~ 9.2</span>
+      </span>
+    </label>
+    <input type="number" id="valRim" step="0.05" value="10.2">
+  </div>
+
+  <div class="row">
+    <label>
+      <input type="checkbox" id="chkDist" checked> 도약 거리 판정 범위 (기본 순정 평균: 최소 0.5 / 최대 1.4 피트)
+      <span>
+        림 바로 밑(0.5ft)부터 외곽에서 뛰어오르는 거리 범위를 지정합니다.<br>
+        <span class="recommend">▶ SD 캐릭터 권장 수정값: 최소 0.1 / 최대 2.2</span>
+      </span>
+    </label>
+    <div style="text-align:right;">
+      최소 <input type="number" id="valMinDist" step="0.1" value="0.5" style="width:65px; margin-bottom:4px;"><br>
+      최대 <input type="number" id="valMaxDist" step="0.1" value="1.4" style="width:65px;">
+    </div>
+  </div>
+
+  <div class="row">
+    <label>
+      <input type="checkbox" id="chkWeight"> 최소 발동 가중치(확률) 보장 (기본 순정: -50 ~ 80)
+      <span>
+        원래 가중치가 낮거나 마이너스(-)인 덩크 모션도 잘 나오도록 최소값을 끌어올립니다.<br>
+        <span class="recommend">▶ SD 캐릭터 권장 수정값: 체크 후 50 ~ 70 입력</span>
+      </span>
+    </label>
+    <input type="number" id="valWeight" step="5" value="30">
+  </div>
+
+  <div class="row" style="border-bottom:none;">
+    <label>
+      <input type="checkbox" id="chkUnlock"> 모든 DUNKPACK 허용 스위치 켜기 (<code>-</code> → <code>x</code>)
+      <span>
+        원래는 선수 패키지 번호에 따라 일부 덩크만 허용(<code>x</code>)됩니다.<br>
+        <span class="recommend">▶ 체크 시 모든 패키지의 제한(-)을 풀어 모든 덩크 발동을 허가합니다.</span>
+      </span>
+    </label>
+  </div>
+</div>
+
+<div class="card">
+  <h2>3. SD 캐릭터 판정 영역 & 덩크 궤적 졸라맨 미리보기 (개략)</h2>
+  <div style="margin-bottom: 10px; display:flex; align-items:center; gap:10px;">
+    <button type="button" class="btn-sub" id="btnPlay">▶ 재생 / 정지</button>
+    <button type="button" class="btn-sub" id="btnResetAnim">처음으로</button>
+    <span style="font-size:13px;">진행도: <strong id="progText">65%</strong></span>
+    <input type="range" id="animSlider" min="0" max="100" value="65" style="flex:1;">
+  </div>
+
+  <div class="preview-wrap">
+    <div class="canvas-box">
+      <div class="canvas-title">순정 판정 기준 (다리가 짧은 SD 캐릭터)</div>
+      <canvas id="cvOrig" width="350" height="230"></canvas>
+    </div>
+    <div class="canvas-box">
+      <div class="canvas-title">현재 입력값 적용 후 판정 시뮬레이션</div>
+      <canvas id="cvMod" width="350" height="230"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>4. 대상 필터 및 저장</h2>
+  <div class="row">
+    <label>
+      특정 덩크 이름만 수정 (비워두면 전체 DNK 수정)
+      <span>예: <code>1F1H</code> 입력 시 원핸드 덩크만 수정</span>
+    </label>
+    <input type="text" id="filterName" placeholder="전체 적용" style="width:160px; text-align:left;">
+  </div>
+  <div class="row" style="border-bottom:none;">
+    <label>
+      제외할 덩크 키워드 (쉼표 구분)
+      <span>예: <code>STD</code> 입력 시 제자리 덩크 제외</span>
+    </label>
+    <input type="text" id="excludeName" placeholder="없음" style="width:160px; text-align:left;">
+  </div>
+
+  <button id="btnProcess" disabled>수정본 저장</button>
+  <div id="status"></div>
+</div>
+
+
+<div class="card" id="vivPanel">
+<h2>5. VIV 내부 파일 교체 및 다시 묶기 (리패키징)</h2>
+<div class="desc"><b>사용 방법</b><br>① 원본 aiact.viv를 엽니다. ② 교체할 내부 파일을 선택합니다. ③ 새 파일을 고릅니다. ④ <b>VIV 다시 묶어 저장</b>을 누릅니다.<br>NBA Live 06 전용 aiact 형식의 24비트 디렉터리를 유지하며, 새 파일 크기에 맞춰 2048바이트 경계로 위치를 다시 배치합니다. 저장 후 다시 열어 내부 파일명·위치·크기·데이터를 대조합니다. 원본은 덮어쓰지 않습니다.</div>
+<div class="row"><label>VIV 내부 파일 <select id="vivTarget" disabled><option>먼저 VIV 파일을 열어주세요</option></select></label></div>
+<div class="row"><label>교체할 새 파일 <input type="file" id="vivReplacement"></label></div>
+<div class="row"><button type="button" class="btn-sub" id="vivRepack" disabled>VIV 다시 묶어 저장</button><button type="button" class="btn-sub" id="vivExtract" disabled>선택 파일 추출</button></div>
+<div id="vivStatus" style="font-size:13px;color:#334155">원본 aiact.viv를 열면 전용 형식으로 분석합니다. 일반 BIGF 파일은 지원하지 않습니다.</div>
+<div style="max-height:260px;overflow:auto;margin-top:10px;border:1px solid #ddd"><table id="vivTable" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>내부 파일명</th><th>원본 크기</th><th>교체 크기</th><th>상태</th></tr></thead><tbody><tr><td colspan="4">아직 불러온 VIV가 없습니다.</td></tr></tbody></table></div>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', function() {
+  let isVivMode = false;
+  let vivEntries = [];
+  let vivMagic = "BIGF";
+  let rawLines = [];
+  let lineEnding = "\r\n";
+
+  // 졸라맨 시뮬레이션 변수
+  const cvOrig = document.getElementById('cvOrig');
+  const cvMod = document.getElementById('cvMod');
+  let progress = 0.65;
+  let isPlaying = false;
+  let animTimer = null;
+
+  function drawScene(canvas, rimVal, minDist, maxDist, isModified) {
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const floorY = 195, rimX = 65, realRimY = 65, pxPerFt = 65;
+
+    // 바닥선
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(15, floorY); ctx.lineTo(w - 15, floorY); ctx.stroke();
+
+    // 백보드 및 실제 림
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(42, realRimY - 35); ctx.lineTo(42, realRimY + 12); ctx.stroke();
+
+    ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(42, realRimY); ctx.lineTo(rimX, realRimY); ctx.stroke();
+
+    // 발동 거리 구간 (초록색)
+    const zoneStart = rimX + minDist * pxPerFt;
+    const zoneEnd = Math.min(w - 20, rimX + maxDist * pxPerFt);
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
+    ctx.fillRect(zoneStart, floorY - 8, Math.max(4, zoneEnd - zoneStart), 8);
+    ctx.fillStyle = '#15803d'; ctx.font = '11px sans-serif';
+    ctx.fillText('발동거리: ' + minDist + '~' + maxDist + 'ft', zoneStart, floorY + 16);
+
+    // 판정 높이 기준선 (빨간 점선)
+    const ratio = rimVal / 10.0;
+    const judgeRimY = floorY - (floorY - realRimY) * ratio;
+    ctx.save();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(rimX, judgeRimY); ctx.lineTo(w - 25, judgeRimY); ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.fillText('판정높이: ' + rimVal, w - 95, judgeRimY - 4);
+    ctx.restore();
+
+    // 도약 포물선
+    const startX = rimX + Math.min(2.4, Math.max(0.6, maxDist * 0.9)) * pxPerFt;
+    const targetX = rimX + 8;
+    const peakHeight = isModified ? (floorY - judgeRimY + 28) : 75;
+
+    ctx.save();
+    ctx.setLineDash([2, 3]); ctx.strokeStyle = '#60a5fa';
+    ctx.beginPath();
+    for (let t = 0; t <= 1.01; t += 0.05) {
+      const tx = startX + (targetX - startX) * t;
+      const ty = floorY - 22 - Math.sin(t * Math.PI) * peakHeight;
+      if (t === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // SD 졸라맨 그리기
+    const curX = startX + (targetX - startX) * progress;
+    const jumpArc = Math.sin(progress * Math.PI) * peakHeight;
+    const hipY = floorY - 18 - jumpArc;
+
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(curX, hipY); ctx.lineTo(curX - 6, hipY + 16);
+    ctx.moveTo(curX, hipY); ctx.lineTo(curX + 7, hipY + 15);
+    ctx.stroke();
+
+    const shoulderY = hipY - 16;
+    ctx.beginPath(); ctx.moveTo(curX, hipY); ctx.lineTo(curX - 2, shoulderY); ctx.stroke();
+
+    // 머리
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.arc(curX - 2, shoulderY - 11, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // 팔과 농구공
+    const handX = curX - 14;
+    const handY = shoulderY - 18 - Math.sin(progress * Math.PI) * 8;
+    ctx.beginPath(); ctx.moveTo(curX - 2, shoulderY + 2); ctx.lineTo(handX, handY); ctx.stroke();
+
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath(); ctx.arc(handX - 4, handY - 2, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // 상단 안내 텍스트
+    ctx.font = 'bold 12px sans-serif';
+    if (!isModified) {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText('결과: 높이 부족 / 거리 좁음 (덩크 취소됨)', 20, 22);
+    } else {
+      const canReach = (rimVal <= 9.4 && maxDist >= 1.8);
+      ctx.fillStyle = canReach ? '#16a34a' : '#d97706';
+      ctx.fillText(canReach ? '결과: 판정 통과! 덩크 발동 가능' : '팁: 높이 8.5~9.2 / 최대거리 2.0+ 권장', 20, 22);
+    }
+  }
+
+
+  function updatePreviews(){
+    const rim=Number($('valRim').value)||10.2,min=Number($('valMinDist').value)||0.5,max=Number($('valMaxDist').value)||1.4;
+    drawScene(cvOrig,10.2,0.5,1.4,false);drawScene(cvMod,rim,min,max,true);
+  }
+  const $=id=>document.getElementById(id), decoder=new TextDecoder(),encoder=new TextEncoder();
+  let sourceBuffer=null,vivItems=[],playing=false;
+  const read24=(b,p)=>(b[p]<<16)|(b[p+1]<<8)|b[p+2];
+  function write24(b,p,n){if(!Number.isSafeInteger(n)||n<0||n>0xffffff)throw Error('aiact.viv의 24비트 크기 제한을 초과했습니다.');b[p]=(n>>>16)&255;b[p+1]=(n>>>8)&255;b[p+2]=n&255}
+  const align2048=n=>Math.ceil(n/2048)*2048;
+  function parseViv(buf){
+    const b=new Uint8Array(buf);
+    if(b.length<2048||b[0]!==0xc0||b[1]!==0xfb||b[2]!==0x01||b[3]!==0x23)throw Error('NBA Live 06 aiact.viv 전용 형식(c0 fb 01 23)이 아닙니다.');
+    const entries=[];let p=12;
+    while(p<b.length&&b[p]!==0){
+      let z=p;while(z<b.length&&b[z]!==0)z++;
+      if(z>=b.length||z+7>b.length)throw Error('내부 파일 디렉터리가 손상됐습니다.');
+      const nameBytes=b.slice(p,z),name=decoder.decode(nameBytes);
+      if(!name||name.includes('/')||name.includes('\\\\'))throw Error('잘못된 내부 파일 이름입니다.');
+      const nextOffset=read24(b,z+1),nextSize=read24(b,z+4);
+      entries.push({name,nameBytes,nextOffset,nextSize});p=z+7;
+      if(entries.length>128)throw Error('내부 파일 항목 수가 비정상적입니다.');
+    }
+    if(entries.length<2||p>2048)throw Error('aiact.viv 디렉터리 경계 검증에 실패했습니다.');
+    if(entries[entries.length-1].nextOffset!==0||entries[entries.length-1].nextSize!==0)throw Error('마지막 디렉터리 종료 표시가 올바르지 않습니다.');
+    const items=[];
+    for(let i=0;i<entries.length;i++){
+      const start=i===0?2048:entries[i-1].nextOffset;
+      let size=i===0?0:entries[i-1].nextSize;
+      const limit=i===entries.length-1?b.length:entries[i].nextOffset;
+      if(!Number.isInteger(start)||start<2048||start>=b.length||limit<start||limit>b.length)throw Error('내부 파일 위치가 파일 범위를 벗어났습니다: '+entries[i].name);
+      if(i===0){size=limit-start;while(size>0&&b[start+size-1]===0)size--;}
+      if(size<=0||start+size>b.length||start+size>limit)throw Error('내부 파일 크기 검증에 실패했습니다: '+entries[i].name);
+      items.push({name:entries[i].name,nameBytes:entries[i].nameBytes,offset:start,size});
+    }
+    if(items[0].name.toLowerCase()!=='tipin.act'||items.some((it,i)=>i&&it.offset<=items[i-1].offset))throw Error('aiact.viv 내부 항목 순서 검증에 실패했습니다.');
+    return items;
+  }
+  function download(bytes,name){
+    const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));
+    const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+  }
+  const fmt=n=>n.toLocaleString('ko-KR')+' bytes';
+  function renderList(){
+    const body=$('vivTable').querySelector('tbody');body.innerHTML='';
+    vivItems.forEach((it,i)=>{
+      const tr=document.createElement('tr');
+      [it.name,fmt(it.size),it.replacement?fmt(it.replacement.length):'-',it.replacement?'교체 대기':'원본 유지'].forEach(v=>{const td=document.createElement('td');td.textContent=v;td.style.padding='6px';td.style.borderBottom='1px solid #ddd';tr.append(td)});
+      tr.onclick=()=>{$('vivTarget').value=String(i);updateVivStatus()};body.append(tr);
+    });
+    $('vivTarget').innerHTML=vivItems.map((it,i)=>'<option value="'+i+'">'+it.name+'</option>').join('');
+    $('vivTarget').disabled=!vivItems.length;$('vivExtract').disabled=!vivItems.length;$('vivRepack').disabled=!vivItems.length;
+  }
+  function updateVivStatus(){const it=vivItems[Number($('vivTarget').value)];if(it)$('vivStatus').textContent='선택: '+it.name+' / 원본 '+fmt(it.size)+(it.replacement?' / 교체 예정 '+fmt(it.replacement.length):' / 새 파일을 선택하세요.')}
+  $('fileInput').addEventListener('change',async e=>{
+    const f=e.target.files&&e.target.files[0];if(!f)return;
+    try{
+      sourceBuffer=await f.arrayBuffer();vivItems=[];
+      if(f.size>=2048&&new Uint8Array(sourceBuffer,0,4).join(',')==='192,251,1,35'){
+        vivItems=parseViv(sourceBuffer);$('fileInfo').textContent=f.name+' · '+fmt(f.size)+' · aiact 전용 형식 · 내부 파일 '+vivItems.length+'개';
+        $('vivStatus').textContent='NBA Live 06 전용 디렉터리 분석 완료. 내부 파일의 위치와 크기를 확인했습니다.';renderList();
+        $('status').textContent='aiact.viv를 열었습니다. 내부 파일 추출·교체·재패키징을 사용할 수 있습니다.';
+      }else{$('fileInfo').textContent=f.name+' · '+fmt(f.size)+' · 단독 파일';$('vivStatus').textContent='단독 ACT 파일입니다. aiact.viv를 열어야 내부 파일 교체와 리패키징을 사용할 수 있습니다.';$('vivTarget').disabled=true;$('vivRepack').disabled=true;$('vivExtract').disabled=true;$('status').textContent='단독 파일을 열었습니다.'}
+      updatePreviews();
+    }catch(err){$('status').textContent='파일 열기 실패: '+err.message;$('vivStatus').textContent=err.message}
+  });
+  $('vivTarget').addEventListener('change',updateVivStatus);
+  $('vivReplacement').addEventListener('change',async e=>{
+    const f=e.target.files&&e.target.files[0],i=Number($('vivTarget').value);if(!f||!vivItems[i])return;
+    try{vivItems[i].replacement=new Uint8Array(await f.arrayBuffer());renderList();$('vivTarget').value=String(i);updateVivStatus()}
+    catch(err){$('vivStatus').textContent='새 파일을 읽지 못했습니다: '+err.message}
+  });
+  $('vivExtract').onclick=()=>{
+    const it=vivItems[Number($('vivTarget').value)];if(it&&sourceBuffer)download(new Uint8Array(sourceBuffer,it.offset,it.size),it.name.split(/[\\\\/]/).pop());
+  };
+  $('vivRepack').onclick=()=>{
+    try{
+      if(!sourceBuffer||!vivItems.length)throw Error('먼저 aiact.viv 파일을 열어주세요.');
+      if(!vivItems.some(x=>x.replacement))throw Error('교체할 내부 파일과 새 파일을 먼저 지정해주세요.');
+      const records=vivItems.map(it=>({name:it.name,nameBytes:it.nameBytes,bytes:it.replacement||new Uint8Array(sourceBuffer,it.offset,it.size)}));
+      if(records[0].bytes.length===0||records[0].bytes[records[0].bytes.length-1]===0)throw Error('첫 번째 tipin.act 파일은 이 아카이브에서 길이 필드가 별도로 없어 끝의 0바이트를 보존할 수 없습니다. 끝이 0이 아닌 파일을 선택해주세요.');
+      let dirEnd=12;for(const r of records)dirEnd+=r.nameBytes.length+1+6;
+      if(dirEnd>2048)throw Error('내부 파일 목록이 데이터 시작 영역을 초과합니다.');
+      let cursor=2048;
+      records.forEach((r,i)=>{r.offset=cursor;r.size=r.bytes.length;if(r.offset>0xffffff||r.size>0xffffff)throw Error('24비트 위치/크기 제한을 초과했습니다.');cursor=i===records.length-1?cursor+r.size:align2048(cursor+r.size)});
+      if(cursor>0xffffff)throw Error('아카이브가 24비트 위치 한도를 초과했습니다.');
+      const out=new Uint8Array(records[records.length-1].offset+records[records.length-1].size);
+      out.set(new Uint8Array(sourceBuffer,0,12),0);
+      let p=12;
+      records.forEach((r,i)=>{out.set(r.nameBytes,p);p+=r.nameBytes.length;out[p++]=0;if(i<records.length-1){write24(out,p,records[i+1].offset);write24(out,p+3,records[i+1].size);}p+=6;});
+      records.forEach(r=>out.set(r.bytes,r.offset));
+      const verify=parseViv(out.buffer);
+      if(verify.length!==records.length)throw Error('저장 후 내부 파일 수 검증 실패');
+      verify.forEach((v,i)=>{const expected=records[i];if(v.offset!==expected.offset||v.size!==expected.size||v.name!==expected.name)throw Error('저장 후 항목 정보 검증 실패: '+expected.name);const actual=out.slice(v.offset,v.offset+v.size);if(actual.length!==expected.bytes.length||actual.some((x,j)=>x!==expected.bytes[j]))throw Error('저장 후 데이터 대조 실패: '+expected.name);});
+      download(out,'aiact_repacked_verified.viv');$('vivStatus').textContent='재구성 및 재열기 검증 완료. 내부 파일 '+records.length+'개, 데이터 대조 통과. aiact_repacked_verified.viv 저장이 시작됐습니다. 원본은 변경되지 않았습니다.';$('status').textContent='aiact 전용 리패키징 완료. 저장 후 디렉터리·크기·내부 데이터 검증을 통과했습니다. 실제 게임 적용 테스트는 별도로 필요합니다.';
+    }catch(err){$('vivStatus').textContent='리패키징 실패: '+err.message;$('status').textContent='리패키징 실패: '+err.message}
+  };
+  ['valRim','valMinDist','valMaxDist'].forEach(id=>$(id).addEventListener('input',updatePreviews));
+  $('animSlider').addEventListener('input',function(){progress=Number(this.value)/100;$('progText').textContent=this.value+'%';updatePreviews()});
+  $('btnResetAnim').onclick=()=>{progress=.65;playing=false;clearInterval(animTimer);$('animSlider').value=65;$('progText').textContent='65%';$('btnPlay').textContent='▶ 재생 / 정지';updatePreviews()};
+  $('btnPlay').onclick=()=>{
+    if(playing){playing=false;clearInterval(animTimer);$('btnPlay').textContent='▶ 재생 / 정지';return}
+    playing=true;$('btnPlay').textContent='Ⅱ 정지';animTimer=setInterval(()=>{progress+=.025;if(progress>1)progress=0;$('animSlider').value=Math.round(progress*100);$('progText').textContent=$('animSlider').value+'%';updatePreviews()},50);
+  };
+  // 숫자 입력은 아직 실제 Dunk.act 필드와 연결되지 않았으므로 잘못된 수치 기록을 막는다.
+  ['chkRim','valRim','chkDist','valMinDist','valMaxDist','chkWeight','valWeight','chkUnlock'].forEach(id=>{if($(id))$(id).disabled=true});
+  const warning=document.createElement('div');warning.className='desc';warning.textContent='참고: 위의 덩크 판정 숫자와 DUNKPACK 항목은 원본 설명을 보존한 참고용입니다. 실제 Dunk.act 필드 위치와 자료형을 확인하기 전까지 비활성화되어 있으며 저장 파일에 반영되지 않습니다.';$('chkRim').closest('.card').querySelector('h2').insertAdjacentElement('afterend',warning);
+  updatePreviews();
+});
+</script>
+</body>
+</html>
