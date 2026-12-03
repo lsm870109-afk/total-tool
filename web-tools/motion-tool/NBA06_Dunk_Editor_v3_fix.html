@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>NBA Live 06 SD 캐릭터 aiact.viv 직접 편집 도구 v3</title>
+<style>
+  body { font-family: 'Malgun Gothic', sans-serif; max-width: 820px; margin: 30px auto; padding: 20px; line-height: 1.6; color: #222; background: #f9fafb; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 22px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); }
+  h1 { font-size: 22px; margin-top: 0; border-bottom: 2px solid #2563eb; padding-bottom: 10px; }
+  h2 { font-size: 17px; margin-top: 0; color: #1e40af; }
+  .desc { font-size: 13.5px; color: #555; background: #f1f5f9; padding: 12px; border-radius: 6px; margin-bottom: 15px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed #eee; }
+  .row label { font-weight: bold; font-size: 14px; max-width: 72%; }
+  .row span { font-size: 12.5px; color: #555; display: block; font-weight: normal; margin-top: 3px; }
+  .recommend { color: #2563eb; font-weight: bold; }
+  input[type="number"], input[type="text"] { width: 110px; padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; text-align: right; }
+  input[type="checkbox"] { transform: scale(1.2); margin-right: 6px; }
+  button { background: #2563eb; color: #fff; border: none; padding: 12px 20px; font-size: 15px; font-weight: bold; border-radius: 6px; cursor: pointer; width: 100%; }
+  button:hover { background: #1d4ed8; }
+  button:disabled { background: #94a3b8; cursor: not-allowed; }
+  .btn-sub { background: #475569; width: auto; padding: 7px 14px; font-size: 13px; margin-right: 6px; }
+  .btn-sub:hover { background: #334155; }
+  .preview-wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+  .canvas-box { border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; padding: 10px; text-align: center; }
+  .canvas-title { font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #334155; }
+  canvas { display: block; background: #fdfdfd; border: 1px solid #e2e8f0; }
+  #status { margin-top: 12px; font-size: 14px; font-weight: bold; color: #059669; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>NBA Live 06 SD 캐릭터 aiact.viv 직접 편집 도구</h1>
+  <div class="desc">
+    별도 추출 도구(BigGUI, EAGRAPH) 없이 <strong>원본 <code>aiact.viv</code> 파일을 직접 불러와</strong> 내부의 <code>Dunk.act</code>를 수정한 뒤, 새 <strong><code>aiact_modified.viv</code></strong> 파일로 한 번에 저장합니다. (단독 <code>Dunk.act</code> 파일도 지원)
+  </div>
+
+  <h2>1. 파일 열기</h2>
+  <input type="file" id="fileInput" accept=".viv,.act,.txt">
+  <div id="fileInfo" style="margin-top:8px; font-size:13px; color:#444;">게임 폴더의 <strong>aiact.viv</strong> (또는 추출된 Dunk.act) 파일을 선택하세요.</div>
+</div>
+
+<div class="card">
+  <h2>2. 덩크 판정 및 좌표 보정 수치 (초기값 = 순정 기준)</h2>
+
+  <div class="row">
+    <label>
+      <input type="checkbox" id="chkRim" checked> 림 도달 높이 판정 (기본 순정 평균: 10.2)
+      <span>
+        원래 값(10.0~10.55)을 낮춰 짧은 다리로도 림에 닿는 것으로 판정하게 합니다.<br>
+        <span class="recommend">▶ SD 캐릭터 권장 수정값: 8.5 ~ 9.2</span>
+      </span>
+    </label>
+    <input type="number" id="valRim" step="0.05" value="10.2">
+  </div>
+
+  <div class="row">
+    <label>
+      <input type="checkbox" id="chkDist" checked> 도약 거리 판정 범위 (기본 순정 평균: 최소 0.5 / 최대 1.4 피트)
+      <span>
+        림 바로 밑(0.5ft)부터 외곽에서 뛰어오르는 거리 범위를 지정합니다.<br>
+        <span class="recommend">▶ SD 캐릭터 권장 수정값: 최소 0.1 / 최대 2.2</span>
+      </span>
+    </label>
+    <div style="text-align:right;">
+      최소 <input type="number" id="valMinDist" step="0.1" value="0.5" style="width:65px; margin-bottom:4px;"><br>
+      최대 <input type="number" id="valMaxDist" step="0.1" value="1.4" style="width:65px;">
+    </div>
+  </div>
+
+  <div class="row">
+    <label>
+      <input type="checkbox" id="chkWeight"> 최소 발동 가중치(확률) 보장 (기본 순정: -50 ~ 80)
+      <span>
+        원래 가중치가 낮거나 마이너스(-)인 덩크 모션도 잘 나오도록 최소값을 끌어올립니다.<br>
+        <span class="recommend">▶ SD 캐릭터 권장 수정값: 체크 후 50 ~ 70 입력</span>
+      </span>
+    </label>
+    <input type="number" id="valWeight" step="5" value="30">
+  </div>
+
+  <div class="row" style="border-bottom:none;">
+    <label>
+      <input type="checkbox" id="chkUnlock"> 모든 DUNKPACK 허용 스위치 켜기 (<code>-</code> → <code>x</code>)
+      <span>
+        원래는 선수 패키지 번호에 따라 일부 덩크만 허용(<code>x</code>)됩니다.<br>
+        <span class="recommend">▶ 체크 시 모든 패키지의 제한(-)을 풀어 모든 덩크 발동을 허가합니다.</span>
+      </span>
+    </label>
+  </div>
+</div>
+
+<div class="card">
+  <h2>3. SD 캐릭터 판정 영역 & 덩크 궤적 졸라맨 미리보기 (개략)</h2>
+  <div style="margin-bottom: 10px; display:flex; align-items:center; gap:10px;">
+    <button type="button" class="btn-sub" id="btnPlay">▶ 재생 / 정지</button>
+    <button type="button" class="btn-sub" id="btnResetAnim">처음으로</button>
+    <span style="font-size:13px;">진행도: <strong id="progText">65%</strong></span>
+    <input type="range" id="animSlider" min="0" max="100" value="65" style="flex:1;">
+  </div>
+
+  <div class="preview-wrap">
+    <div class="canvas-box">
+      <div class="canvas-title">순정 판정 기준 (다리가 짧은 SD 캐릭터)</div>
+      <canvas id="cvOrig" width="350" height="230"></canvas>
+    </div>
+    <div class="canvas-box">
+      <div class="canvas-title">현재 입력값 적용 후 판정 시뮬레이션</div>
+      <canvas id="cvMod" width="350" height="230"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>4. 대상 필터 및 저장</h2>
+  <div class="row">
+    <label>
+      특정 덩크 이름만 수정 (비워두면 전체 DNK 수정)
+      <span>예: <code>1F1H</code> 입력 시 원핸드 덩크만 수정</span>
+    </label>
+    <input type="text" id="filterName" placeholder="전체 적용" style="width:160px; text-align:left;">
+  </div>
+  <div class="row" style="border-bottom:none;">
+    <label>
+      제외할 덩크 키워드 (쉼표 구분)
+      <span>예: <code>STD</code> 입력 시 제자리 덩크 제외</span>
+    </label>
+    <input type="text" id="excludeName" placeholder="없음" style="width:160px; text-align:left;">
+  </div>
+
+  <button id="btnProcess" disabled>수정본 저장</button>
+  <div id="status"></div>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', function() {
+  let isVivMode = false;
+  let vivEntries = [];
+  let vivMagic = "BIGF";
+  let rawLines = [];
+  let lineEnding = "\r\n";
+
+  // 졸라맨 시뮬레이션 변수
+  const cvOrig = document.getElementById('cvOrig');
+  const cvMod = document.getElementById('cvMod');
+  let progress = 0.65;
+  let isPlaying = false;
+  let animTimer = null;
+
+  function drawScene(canvas, rimVal, minDist, maxDist, isModified) {
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const floorY = 195, rimX = 65, realRimY = 65, pxPerFt = 65;
+
+    // 바닥선
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(15, floorY); ctx.lineTo(w - 15, floorY); ctx.stroke();
+
+    // 백보드 및 실제 림
+    ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(42, realRimY - 35); ctx.lineTo(42, realRimY + 12); ctx.stroke();
+
+    ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(42, realRimY); ctx.lineTo(rimX, realRimY); ctx.stroke();
+
+    // 발동 거리 구간 (초록색)
+    const zoneStart = rimX + minDist * pxPerFt;
+    const zoneEnd = Math.min(w - 20, rimX + maxDist * pxPerFt);
+    ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
+    ctx.fillRect(zoneStart, floorY - 8, Math.max(4, zoneEnd - zoneStart), 8);
+    ctx.fillStyle = '#15803d'; ctx.font = '11px sans-serif';
+    ctx.fillText('발동거리: ' + minDist + '~' + maxDist + 'ft', zoneStart, floorY + 16);
+
+    // 판정 높이 기준선 (빨간 점선)
+    const ratio = rimVal / 10.0;
+    const judgeRimY = floorY - (floorY - realRimY) * ratio;
+    ctx.save();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(rimX, judgeRimY); ctx.lineTo(w - 25, judgeRimY); ctx.stroke();
+    ctx.fillStyle = '#dc2626';
+    ctx.fillText('판정높이: ' + rimVal, w - 95, judgeRimY - 4);
+    ctx.restore();
+
+    // 도약 포물선
+    const startX = rimX + Math.min(2.4, Math.max(0.6, maxDist * 0.9)) * pxPerFt;
+    const targetX = rimX + 8;
+    const peakHeight = isModified ? (floorY - judgeRimY + 28) : 75;
+
+    ctx.save();
+    ctx.setLineDash([2, 3]); ctx.strokeStyle = '#60a5fa';
+    ctx.beginPath();
+    for (let t = 0; t <= 1.01; t += 0.05) {
+      const tx = startX + (targetX - startX) * t;
+      const ty = floorY - 22 - Math.sin(t * Math.PI) * peakHeight;
+      if (t === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
+    }
+    ctx.stroke();
+    ctx.restore();
+
+    // SD 졸라맨 그리기
+    const curX = startX + (targetX - startX) * progress;
+    const jumpArc = Math.sin(progress * Math.PI) * peakHeight;
+    const hipY = floorY - 18 - jumpArc;
+
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(curX, hipY); ctx.lineTo(curX - 6, hipY + 16);
+    ctx.moveTo(curX, hipY); ctx.lineTo(curX + 7, hipY + 15);
+    ctx.stroke();
+
+    const shoulderY = hipY - 16;
+    ctx.beginPath(); ctx.moveTo(curX, hipY); ctx.lineTo(curX - 2, shoulderY); ctx.stroke();
+
+    // 머리
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.arc(curX - 2, shoulderY - 11, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // 팔과 농구공
+    const handX = curX - 14;
+    const handY = shoulderY - 18 - Math.sin(progress * Math.PI) * 8;
+    ctx.beginPath(); ctx.moveTo(curX - 2, shoulderY + 2); ctx.lineTo(handX, handY); ctx.stroke();
+
+    ctx.fillStyle = '#f97316';
+    ctx.beginPath(); ctx.arc(handX - 4, handY - 2, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    // 상단 안내 텍스트
+    ctx.font = 'bold 12px sans-serif';
+    if (!isModified) {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText('결과: 높이 부족 / 거리 좁음 (덩크 취소됨)', 20, 22);
+    } else {
+      const canReach = (rimVal <= 9.4 && maxDist >= 1.8);
+      ctx.fillStyle = canReach ? '#16a34a' : '#d97706';
+      ctx.fillText(canReach ? '결과: 판정 통과! 덩크 발동 가능' : '팁: 높이 8.5~9.2 / 최대거리 2.0+ 권장', 20, 22);
+    }
+  }
+
+  function updatePreviews() {
