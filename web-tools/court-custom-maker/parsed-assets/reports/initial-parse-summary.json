@@ -1,0 +1,54 @@
+{
+  "project": "NBA Live 06 Court Custom Maker",
+  "parse_date": "2026-12-04",
+  "parser": "parse_ebo.py",
+  "status": "initial structural parse complete; secondary attributes and primitive topology pending",
+  "assets": [
+    {
+      "source_file": "crowd3d__lodB.ebo",
+      "file_size": 471232,
+      "sha256": "baf9db952264a81d477d2f2a48c89a873cca9f44b8b8a6abbb85764ced07bdd3",
+      "version": 17,
+      "chunk_count": 234,
+      "mesh_count": 78,
+      "total_vertices": 14656,
+      "total_index_entries": 32079,
+      "asset_name": "crowdtile",
+      "material_indices": [0],
+      "stream_bytes_per_vertex": [12, 8, 4],
+      "all_indices_in_vertex_range": true
+    },
+    {
+      "source_file": "security3d.ebo",
+      "file_size": 120004,
+      "sha256": "a1ab6f8a799682a272f2f511566e19847a20b0ca1696d2c7f68b9e3738df441e",
+      "version": 17,
+      "chunk_count": 36,
+      "mesh_count": 12,
+      "total_vertices": 3868,
+      "total_index_entries": 9110,
+      "asset_name": "unif",
+      "material_indices": [0],
+      "stream_bytes_per_vertex": [12, 8, 4],
+      "all_indices_in_vertex_range": true
+    }
+  ],
+  "verified": [
+    "EBO header and version 0x11",
+    "chunk table and type-name string table",
+    "geometry entries and AssetName strings",
+    "material index fields",
+    "40-byte geometry bounding records",
+    "three vertex-buffer streams per mesh",
+    "stream 0 decoded as little-endian Float3 XYZ",
+    "index stream decoded as little-endian uint16",
+    "all extracted index values fall within each mesh vertex range"
+  ],
+  "not_yet_verified": [
+    "semantic/type decoding of 8-byte vertex stream",
+    "semantic/type decoding of 4-byte vertex stream",
+    "primitive topology (triangle list, strip, or other)",
+    "material-to-FSH texture linkage",
+    "OBJ face reconstruction and game-ready EBO rebuild"
+  ]
+}
