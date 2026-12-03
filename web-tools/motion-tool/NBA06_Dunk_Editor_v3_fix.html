@@ -1,241 +1,186 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="ko">
 <head>
-<meta charset="UTF-8">
-<title>NBA Live 06 SD 캐릭터 aiact.viv 직접 편집 도구 v3</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NBA Live 06 Dunk Editor v4</title>
 <style>
-  body { font-family: 'Malgun Gothic', sans-serif; max-width: 820px; margin: 30px auto; padding: 20px; line-height: 1.6; color: #222; background: #f9fafb; }
-  .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 22px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); }
-  h1 { font-size: 22px; margin-top: 0; border-bottom: 2px solid #2563eb; padding-bottom: 10px; }
-  h2 { font-size: 17px; margin-top: 0; color: #1e40af; }
-  .desc { font-size: 13.5px; color: #555; background: #f1f5f9; padding: 12px; border-radius: 6px; margin-bottom: 15px; }
-  .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed #eee; }
-  .row label { font-weight: bold; font-size: 14px; max-width: 72%; }
-  .row span { font-size: 12.5px; color: #555; display: block; font-weight: normal; margin-top: 3px; }
-  .recommend { color: #2563eb; font-weight: bold; }
-  input[type="number"], input[type="text"] { width: 110px; padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; text-align: right; }
-  input[type="checkbox"] { transform: scale(1.2); margin-right: 6px; }
-  button { background: #2563eb; color: #fff; border: none; padding: 12px 20px; font-size: 15px; font-weight: bold; border-radius: 6px; cursor: pointer; width: 100%; }
-  button:hover { background: #1d4ed8; }
-  button:disabled { background: #94a3b8; cursor: not-allowed; }
-  .btn-sub { background: #475569; width: auto; padding: 7px 14px; font-size: 13px; margin-right: 6px; }
-  .btn-sub:hover { background: #334155; }
-  .preview-wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
-  .canvas-box { border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; padding: 10px; text-align: center; }
-  .canvas-title { font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #334155; }
-  canvas { display: block; background: #fdfdfd; border: 1px solid #e2e8f0; }
-  #status { margin-top: 12px; font-size: 14px; font-weight: bold; color: #059669; }
+:root{color-scheme:light dark;--bg:#f4f6fa;--card:#fff;--ink:#202938;--muted:#657184;--line:#d9dfeb;--blue:#2456d6;--warn:#fff2cc;--good:#e6f6eb;--bad:#fde8e7}
+@media(prefers-color-scheme:dark){:root{--bg:#141820;--card:#1d2430;--ink:#e8edf5;--muted:#a5afbf;--line:#394354;--blue:#83a5ff;--warn:#473d21;--good:#183b2a;--bad:#482522}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,"Malgun Gothic",sans-serif}
+main{max-width:980px;margin:auto;padding:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
+h1{font-size:22px;margin:0 0 8px}h2{font-size:16px;margin:0 0 10px}.muted,small{color:var(--muted)}
+.row{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:8px 0}
+button{border:0;border-radius:7px;padding:9px 13px;background:var(--blue);color:white;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
+input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px}
+input[type=file]{max-width:100%}textarea{width:100%;min-height:180px;font:12px/1.45 ui-monospace,monospace}
+table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}
+th{color:var(--muted)}.scroll{max-height:310px;overflow:auto;border:1px solid var(--line);border-radius:7px}
+.note{padding:10px;border-radius:8px;background:var(--warn);margin:9px 0}.good{background:var(--good)}.bad{background:var(--bad)}
+#status{font-weight:600;margin-top:8px}.pill{display:inline-block;padding:2px 7px;border-radius:20px;background:var(--good);font-size:12px}
+canvas{max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:680px){.grid{grid-template-columns:1fr}}
 </style>
 </head>
-<body>
+<body><main>
+<h1>NBA Live 06 SD 캐릭터 Dunk Editor v4</h1>
+<p class="muted">VIV 컨테이너 검사 · Dunk.act 추출 · 동일 크기 교체 · 무결성 확인</p>
+<div class="note">중요: 림 높이·도약 거리·가중치·DUNKPACK의 실제 필드 위치와 자료형은 현재 확인되지 않았어. 확인되지 않은 숫자 위치에 임의로 값을 쓰지 않도록 v4는 먼저 파일 구조를 안전하게 검사하고, 원본과 크기가 같은 Dunk.act 교체만 허용해. 실제 판정 필드 편집은 Dunk.act 원본과 포맷 분석 후 연결해야 해.</div>
 
-<div class="card">
-  <h1>NBA Live 06 SD 캐릭터 aiact.viv 직접 편집 도구</h1>
-  <div class="desc">
-    별도 추출 도구(BigGUI, EAGRAPH) 없이 <strong>원본 <code>aiact.viv</code> 파일을 직접 불러와</strong> 내부의 <code>Dunk.act</code>를 수정한 뒤, 새 <strong><code>aiact_modified.viv</code></strong> 파일로 한 번에 저장합니다. (단독 <code>Dunk.act</code> 파일도 지원)
-  </div>
+<section class="card">
+<h2>1. 원본 파일 열기</h2>
+<div class="row"><input type="file" id="source" accept=".viv,.act,.txt"><span id="sourceInfo" class="muted">aiact.viv 또는 단독 Dunk.act 선택</span></div>
+<div id="status" aria-live="polite">파일을 선택해줘.</div>
+</section>
 
-  <h2>1. 파일 열기</h2>
-  <input type="file" id="fileInput" accept=".viv,.act,.txt">
-  <div id="fileInfo" style="margin-top:8px; font-size:13px; color:#444;">게임 폴더의 <strong>aiact.viv</strong> (또는 추출된 Dunk.act) 파일을 선택하세요.</div>
-</div>
+<section class="card">
+<h2>2. VIV 내부 항목 검사</h2>
+<div class="row"><span id="archiveInfo" class="muted">아직 분석 전</span><button id="extract" disabled>Dunk.act 추출 저장</button></div>
+<div class="scroll"><table><thead><tr><th>이름</th><th>오프셋</th><th>크기</th><th>검사</th></tr></thead><tbody id="entries"><tr><td colspan="4">VIV 파일을 열면 항목이 표시돼.</td></tr></tbody></table></div>
+</section>
 
-<div class="card">
-  <h2>2. 덩크 판정 및 좌표 보정 수치 (초기값 = 순정 기준)</h2>
+<section class="card">
+<h2>3. Dunk.act 교체</h2>
+<p class="muted">교체 파일은 원본 내부 Dunk.act와 바이트 크기가 같아야 해. 크기가 다르면 오프셋과 BIGF 디렉터리 재구성이 필요하므로 안전을 위해 중단해.</p>
+<div class="row"><label>교체할 Dunk.act <input type="file" id="replacement" accept=".act,.txt"></label></div>
+<div class="row"><button id="apply" disabled>교체본 VIV 만들기</button><span id="replaceInfo" class="muted"></span></div>
+</section>
 
-  <div class="row">
-    <label>
-      <input type="checkbox" id="chkRim" checked> 림 도달 높이 판정 (기본 순정 평균: 10.2)
-      <span>
-        원래 값(10.0~10.55)을 낮춰 짧은 다리로도 림에 닿는 것으로 판정하게 합니다.<br>
-        <span class="recommend">▶ SD 캐릭터 권장 수정값: 8.5 ~ 9.2</span>
-      </span>
-    </label>
-    <input type="number" id="valRim" step="0.05" value="10.2">
-  </div>
+<section class="card">
+<h2>4. 선택 항목 내용 확인</h2>
+<div class="row"><label>항목 <select id="entrySelect" disabled></select></label><button id="saveSelected" disabled>선택 항목 추출</button></div>
+<div class="row"><span id="contentInfo" class="muted">내용 미리보기는 텍스트로 판별 가능한 파일에 한해 표시돼.</span></div>
+<textarea id="textPreview" readonly placeholder="선택한 항목의 텍스트 미리보기 (바이너리 데이터는 표시하지 않음)"></textarea>
+</section>
 
-  <div class="row">
-    <label>
-      <input type="checkbox" id="chkDist" checked> 도약 거리 판정 범위 (기본 순정 평균: 최소 0.5 / 최대 1.4 피트)
-      <span>
-        림 바로 밑(0.5ft)부터 외곽에서 뛰어오르는 거리 범위를 지정합니다.<br>
-        <span class="recommend">▶ SD 캐릭터 권장 수정값: 최소 0.1 / 최대 2.2</span>
-      </span>
-    </label>
-    <div style="text-align:right;">
-      최소 <input type="number" id="valMinDist" step="0.1" value="0.5" style="width:65px; margin-bottom:4px;"><br>
-      최대 <input type="number" id="valMaxDist" step="0.1" value="1.4" style="width:65px;">
-    </div>
-  </div>
-
-  <div class="row">
-    <label>
-      <input type="checkbox" id="chkWeight"> 최소 발동 가중치(확률) 보장 (기본 순정: -50 ~ 80)
-      <span>
-        원래 가중치가 낮거나 마이너스(-)인 덩크 모션도 잘 나오도록 최소값을 끌어올립니다.<br>
-        <span class="recommend">▶ SD 캐릭터 권장 수정값: 체크 후 50 ~ 70 입력</span>
-      </span>
-    </label>
-    <input type="number" id="valWeight" step="5" value="30">
-  </div>
-
-  <div class="row" style="border-bottom:none;">
-    <label>
-      <input type="checkbox" id="chkUnlock"> 모든 DUNKPACK 허용 스위치 켜기 (<code>-</code> → <code>x</code>)
-      <span>
-        원래는 선수 패키지 번호에 따라 일부 덩크만 허용(<code>x</code>)됩니다.<br>
-        <span class="recommend">▶ 체크 시 모든 패키지의 제한(-)을 풀어 모든 덩크 발동을 허가합니다.</span>
-      </span>
-    </label>
-  </div>
-</div>
-
-<div class="card">
-  <h2>3. SD 캐릭터 판정 영역 & 덩크 궤적 졸라맨 미리보기 (개략)</h2>
-  <div style="margin-bottom: 10px; display:flex; align-items:center; gap:10px;">
-    <button type="button" class="btn-sub" id="btnPlay">▶ 재생 / 정지</button>
-    <button type="button" class="btn-sub" id="btnResetAnim">처음으로</button>
-    <span style="font-size:13px;">진행도: <strong id="progText">65%</strong></span>
-    <input type="range" id="animSlider" min="0" max="100" value="65" style="flex:1;">
-  </div>
-
-  <div class="preview-wrap">
-    <div class="canvas-box">
-      <div class="canvas-title">순정 판정 기준 (다리가 짧은 SD 캐릭터)</div>
-      <canvas id="cvOrig" width="350" height="230"></canvas>
-    </div>
-    <div class="canvas-box">
-      <div class="canvas-title">현재 입력값 적용 후 판정 시뮬레이션</div>
-      <canvas id="cvMod" width="350" height="230"></canvas>
-    </div>
-  </div>
-</div>
-
-<div class="card">
-  <h2>4. 대상 필터 및 저장</h2>
-  <div class="row">
-    <label>
-      특정 덩크 이름만 수정 (비워두면 전체 DNK 수정)
-      <span>예: <code>1F1H</code> 입력 시 원핸드 덩크만 수정</span>
-    </label>
-    <input type="text" id="filterName" placeholder="전체 적용" style="width:160px; text-align:left;">
-  </div>
-  <div class="row" style="border-bottom:none;">
-    <label>
-      제외할 덩크 키워드 (쉼표 구분)
-      <span>예: <code>STD</code> 입력 시 제자리 덩크 제외</span>
-    </label>
-    <input type="text" id="excludeName" placeholder="없음" style="width:160px; text-align:left;">
-  </div>
-
-  <button id="btnProcess" disabled>수정본 저장</button>
-  <div id="status"></div>
-</div>
-
+<section class="card">
+<h2>5. 덩크 궤적 개략 미리보기</h2>
+<div class="row"><button id="play">재생 / 정지</button><button id="reset">처음으로</button><label>진행도 <input id="progress" type="range" min="0" max="100" value="0"></label><span id="progressText">0%</span></div>
+<div class="grid"><div><b>개략 기준</b><canvas id="before" width="420" height="240"></canvas></div><div><b>개략 보정 예시</b><canvas id="after" width="420" height="240"></canvas></div></div>
+<p class="muted">이 그림은 UI 미리보기일 뿐 실제 NBA Live 06 모션 데이터나 인게임 판정을 재현하지 않아.</p>
+</section>
+</main>
 <script>
-window.addEventListener('DOMContentLoaded', function() {
-  let isVivMode = false;
-  let vivEntries = [];
-  let vivMagic = "BIGF";
-  let rawLines = [];
-  let lineEnding = "\r\n";
-
-  // 졸라맨 시뮬레이션 변수
-  const cvOrig = document.getElementById('cvOrig');
-  const cvMod = document.getElementById('cvMod');
-  let progress = 0.65;
-  let isPlaying = false;
-  let animTimer = null;
-
-  function drawScene(canvas, rimVal, minDist, maxDist, isModified) {
-    if (!canvas || !canvas.getContext) return;
-    const ctx = canvas.getContext('2d');
-    const w = canvas.width, h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    const floorY = 195, rimX = 65, realRimY = 65, pxPerFt = 65;
-
-    // 바닥선
-    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2;
-    ctx.beginPath(); ctx.moveTo(15, floorY); ctx.lineTo(w - 15, floorY); ctx.stroke();
-
-    // 백보드 및 실제 림
-    ctx.strokeStyle = '#334155'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(42, realRimY - 35); ctx.lineTo(42, realRimY + 12); ctx.stroke();
-
-    ctx.strokeStyle = '#ea580c'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(42, realRimY); ctx.lineTo(rimX, realRimY); ctx.stroke();
-
-    // 발동 거리 구간 (초록색)
-    const zoneStart = rimX + minDist * pxPerFt;
-    const zoneEnd = Math.min(w - 20, rimX + maxDist * pxPerFt);
-    ctx.fillStyle = 'rgba(34, 197, 94, 0.25)';
-    ctx.fillRect(zoneStart, floorY - 8, Math.max(4, zoneEnd - zoneStart), 8);
-    ctx.fillStyle = '#15803d'; ctx.font = '11px sans-serif';
-    ctx.fillText('발동거리: ' + minDist + '~' + maxDist + 'ft', zoneStart, floorY + 16);
-
-    // 판정 높이 기준선 (빨간 점선)
-    const ratio = rimVal / 10.0;
-    const judgeRimY = floorY - (floorY - realRimY) * ratio;
-    ctx.save();
-    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#dc2626'; ctx.lineWidth = 1.5;
-    ctx.beginPath(); ctx.moveTo(rimX, judgeRimY); ctx.lineTo(w - 25, judgeRimY); ctx.stroke();
-    ctx.fillStyle = '#dc2626';
-    ctx.fillText('판정높이: ' + rimVal, w - 95, judgeRimY - 4);
-    ctx.restore();
-
-    // 도약 포물선
-    const startX = rimX + Math.min(2.4, Math.max(0.6, maxDist * 0.9)) * pxPerFt;
-    const targetX = rimX + 8;
-    const peakHeight = isModified ? (floorY - judgeRimY + 28) : 75;
-
-    ctx.save();
-    ctx.setLineDash([2, 3]); ctx.strokeStyle = '#60a5fa';
-    ctx.beginPath();
-    for (let t = 0; t <= 1.01; t += 0.05) {
-      const tx = startX + (targetX - startX) * t;
-      const ty = floorY - 22 - Math.sin(t * Math.PI) * peakHeight;
-      if (t === 0) ctx.moveTo(tx, ty); else ctx.lineTo(tx, ty);
-    }
-    ctx.stroke();
-    ctx.restore();
-
-    // SD 졸라맨 그리기
-    const curX = startX + (targetX - startX) * progress;
-    const jumpArc = Math.sin(progress * Math.PI) * peakHeight;
-    const hipY = floorY - 18 - jumpArc;
-
-    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
-    ctx.beginPath();
-    ctx.moveTo(curX, hipY); ctx.lineTo(curX - 6, hipY + 16);
-    ctx.moveTo(curX, hipY); ctx.lineTo(curX + 7, hipY + 15);
-    ctx.stroke();
-
-    const shoulderY = hipY - 16;
-    ctx.beginPath(); ctx.moveTo(curX, hipY); ctx.lineTo(curX - 2, shoulderY); ctx.stroke();
-
-    // 머리
-    ctx.fillStyle = '#fde047';
-    ctx.beginPath(); ctx.arc(curX - 2, shoulderY - 11, 10, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // 팔과 농구공
-    const handX = curX - 14;
-    const handY = shoulderY - 18 - Math.sin(progress * Math.PI) * 8;
-    ctx.beginPath(); ctx.moveTo(curX - 2, shoulderY + 2); ctx.lineTo(handX, handY); ctx.stroke();
-
-    ctx.fillStyle = '#f97316';
-    ctx.beginPath(); ctx.arc(handX - 4, handY - 2, 6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
-
-    // 상단 안내 텍스트
-    ctx.font = 'bold 12px sans-serif';
-    if (!isModified) {
-      ctx.fillStyle = '#dc2626';
-      ctx.fillText('결과: 높이 부족 / 거리 좁음 (덩크 취소됨)', 20, 22);
-    } else {
-      const canReach = (rimVal <= 9.4 && maxDist >= 1.8);
-      ctx.fillStyle = canReach ? '#16a34a' : '#d97706';
-      ctx.fillText(canReach ? '결과: 판정 통과! 덩크 발동 가능' : '팁: 높이 8.5~9.2 / 최대거리 2.0+ 권장', 20, 22);
-    }
+'use strict';
+const $=id=>document.getElementById(id);
+let state={buffer:null,name:'',isViv:false,entries:[],selected:-1,dunkIndex:-1,replacement:null,raf:0,playing:false,last:0,progress:0};
+const dec=new TextDecoder();
+function u32(dv,p){return dv.getUint32(p,false)}
+function parseBigF(buffer){
+ const u8=new Uint8Array(buffer),dv=new DataView(buffer);
+ if(u8.length<16||dec.decode(u8.subarray(0,4))!=='BIGF')throw Error('BIGF 헤더가 없어. aiact.viv 형식이 맞는지 확인해줘.');
+ const declared=u32(dv,4),count=u32(dv,8);
+ if(count>10000)throw Error('항목 수가 비정상적으로 커.');
+ let p=16;const entries=[];
+ for(let i=0;i<count;i++){
+  if(p+8>u8.length)throw Error('디렉터리 항목이 파일 범위를 벗어났어.');
+  const offset=u32(dv,p),size=u32(dv,p+4);let z=p+8;
+  while(z<u8.length&&u8[z]!==0)z++;
+  if(z===u8.length)throw Error('파일 이름의 종료 문자를 찾지 못했어.');
+  const name=dec.decode(u8.subarray(p+8,z));
+  if(!name||offset<16||offset+size>u8.length)throw Error('항목 오프셋/크기가 유효하지 않아: '+name);
+  entries.push({name,offset,size,dirStart:p,dirEnd:z+1});
+  p=z+1;
+ }
+ const dirEnd=p;
+ for(const e of entries){if(e.offset<dirEnd)throw Error('항목 데이터가 디렉터리 영역과 겹쳐. 이 형식은 안전하게 수정하지 않을게.')}
+ return {entries,declared,count,dirEnd,header:u8.slice(0,16)};
+}
+function setStatus(msg,kind=''){ $('status').textContent=msg;$('status').className=kind; }
+function fmt(n){return n.toLocaleString('en-US')+' B'}
+function renderEntries(){
+ const body=$('entries');body.innerHTML='';
+ state.entries.forEach((e,i)=>{
+  const tr=document.createElement('tr');
+  const valid=e.offset+e.size<=state.buffer.byteLength;
+  const td1=document.createElement('td'),b=document.createElement('button');
+  b.type='button';b.textContent=e.name;b.style.padding='3px 7px';b.onclick=()=>selectEntry(i);td1.append(b);
+  const td2=document.createElement('td');td2.textContent='0x'+e.offset.toString(16).toUpperCase();
+  const td3=document.createElement('td');td3.textContent=fmt(e.size);
+  const td4=document.createElement('td');td4.textContent=valid?'범위 정상':'범위 오류';
+  tr.append(td1,td2,td3,td4);body.append(tr);
+ });
+}
+function selectEntry(i){
+ state.selected=i;const e=state.entries[i];$('entrySelect').value=String(i);
+ $('saveSelected').disabled=false;
+ const bytes=new Uint8Array(state.buffer,e.offset,e.size);
+ let printable=true;for(let j=0;j<Math.min(bytes.length,4096);j++){const c=bytes[j];if(c===0){printable=false;break}if(c<9||(c>13&&c<32)){printable=false;break}}
+ if(printable&&bytes.length<=200000){
+  $('textPreview').value=dec.decode(bytes);$('contentInfo').textContent='텍스트로 표시 가능한 항목 · '+fmt(e.size);
+ }else{$('textPreview').value='';$('contentInfo').textContent='바이너리 또는 비텍스트 항목 · '+fmt(e.size)+' · 원시 바이트 편집은 비활성화'}
+}
+function saveBlob(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
+function findDunk(){return state.entries.findIndex(e=>/^(?:.*[\\/])?dunk\.act$/i.test(e.name)||/dunk\.act$/i.test(e.name))}
+$('source').addEventListener('change',async e=>{
+ const f=e.target.files?.[0];if(!f)return;
+ try{
+  const buffer=await f.arrayBuffer();state={...state,buffer,name:f.name,isViv:false,entries:[],selected:-1,dunkIndex:-1,replacement:null};
+  $('replacement').value='';$('apply').disabled=true;$('extract').disabled=true;$('saveSelected').disabled=true;$('entrySelect').disabled=true;$('textPreview').value='';
+  if(new Uint8Array(buffer,0,Math.min(4,buffer.byteLength)).length===4&&dec.decode(new Uint8Array(buffer,0,4))==='BIGF'){
+   const parsed=parseBigF(buffer);state.isViv=true;state.entries=parsed.entries;state.dunkIndex=findDunk();
+   $('archiveInfo').textContent='BIGF · '+parsed.count+'개 항목 · 헤더 파일 크기 '+fmt(parsed.declared)+' · 디렉터리 끝 0x'+parsed.dirEnd.toString(16);
+   $('entrySelect').innerHTML=state.entries.map((x,i)=>'<option value="'+i+'">'+x.name+'</option>').join('');$('entrySelect').disabled=false;
+   renderEntries();$('extract').disabled=state.dunkIndex<0;
+   if(state.dunkIndex>=0){selectEntry(state.dunkIndex);setStatus('VIV 분석 완료. Dunk.act 항목을 찾았어.','good')}
+   else{setStatus('VIV 디렉터리는 읽었지만 이름에 Dunk.act가 포함된 항목을 찾지 못했어.','')}
+   $('sourceInfo').textContent=f.name+' · '+fmt(f.size);
+  }else{
+   state.isViv=false;state.entries=[{name:f.name,offset:0,size:buffer.byteLength}];state.dunkIndex=0;
+   $('archiveInfo').textContent='단독 파일 · '+fmt(buffer.byteLength);renderEntries();$('entrySelect').innerHTML='<option value="0">'+f.name+'</option>';$('entrySelect').disabled=false;selectEntry(0);
+   $('extract').disabled=false;setStatus('단독 파일을 열었어. VIV 재패킹은 제공되지 않아.','good');
   }
-
-  function updatePreviews() {
+ }catch(err){setStatus('열기 실패: '+err.message,'bad');$('archiveInfo').textContent='분석 실패';}
+});
+$('entrySelect').addEventListener('change',e=>selectEntry(Number(e.target.value)));
+$('extract').onclick=()=>{
+ if(!state.buffer)return;
+ if(state.isViv){const e=state.entries[state.dunkIndex];saveBlob(new Uint8Array(state.buffer,e.offset,e.size),e.name.split(/[\\/]/).pop())}
+ else saveBlob(state.buffer,state.name);
+};
+$('saveSelected').onclick=()=>{
+ if(state.selected<0)return;const e=state.entries[state.selected];
+ const bytes=state.isViv?new Uint8Array(state.buffer,e.offset,e.size):new Uint8Array(state.buffer);
+ saveBlob(bytes,e.name.split(/[\\/]/).pop());
+};
+$('replacement').addEventListener('change',async e=>{
+ const f=e.target.files?.[0];state.replacement=null;$('apply').disabled=true;$('replaceInfo').textContent='';
+ if(!f||!state.buffer)return;
+ const b=await f.arrayBuffer();state.replacement={buffer:b,name:f.name};
+ const target=state.isViv?state.entries[state.dunkIndex]:state.entries[0];
+ if(!target){$('replaceInfo').textContent='교체 대상 Dunk.act를 찾지 못했어.';return}
+ if(b.byteLength!==target.size){$('replaceInfo').textContent='크기 불일치: 원본 '+fmt(target.size)+' / 교체 '+fmt(b.byteLength)+' · 적용 차단';return}
+ $('apply').disabled=false;$('replaceInfo').textContent='크기 일치 · '+fmt(b.byteLength)+' · 교체 가능';
+});
+$('apply').onclick=()=>{
+ try{
+  if(!state.replacement)throw Error('교체 파일을 먼저 선택해줘.');
+  const target=state.isViv?state.entries[state.dunkIndex]:state.entries[0];if(!target)throw Error('교체 대상이 없어.');
+  if(state.replacement.buffer.byteLength!==target.size)throw Error('원본과 크기가 달라서 중단했어.');
+  const out=new Uint8Array(state.buffer.slice(0));out.set(new Uint8Array(state.replacement.buffer),target.offset);
+  if(state.isViv){const check=parseBigF(out.buffer);const e=check.entries[state.dunkIndex];if(e.offset!==target.offset||e.size!==target.size)throw Error('저장 전 무결성 검사 실패')}
+  saveBlob(out,state.isViv?'aiact_dunk_replaced.viv':'Dunk_act_replaced.act');
+  setStatus('교체본 생성 완료. 원본 파일은 변경하지 않았어.','good');
+ }catch(err){setStatus('교체 실패: '+err.message,'bad')}
+};
+// 개략 애니메이션
+function draw(canvas,p,adjusted){
+ const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);
+ const floor=205,hoopX=330,hoopY=72,arc=Math.sin(p*Math.PI),lift=adjusted?42:0;
+ c.strokeStyle='#8793a5';c.lineWidth=2;c.beginPath();c.moveTo(15,floor);c.lineTo(w-15,floor);c.stroke();
+ c.strokeStyle='#e07a27';c.lineWidth=4;c.beginPath();c.moveTo(hoopX-42,hoopY);c.lineTo(hoopX,hoopY);c.stroke();
+ c.strokeStyle='#475569';c.beginPath();c.moveTo(hoopX-42,hoopY-34);c.lineTo(hoopX-42,hoopY+12);c.stroke();
+ c.strokeStyle='#60a5fa';c.setLineDash([3,4]);c.beginPath();for(let t=0;t<=1;t+=.04){let x=75+245*t,y=165-arc*110*t*(1-t)*4;if(t===0)c.moveTo(x,y);else c.lineTo(x,y)}c.stroke();c.setLineDash([]);
+ const x=75+245*p,y=floor-35-arc*(82+lift),headY=y-34;
+ c.strokeStyle='#2456d6';c.lineWidth=4;c.beginPath();c.moveTo(x,y);c.lineTo(x-9,y+28);c.moveTo(x,y);c.lineTo(x+11,y+28);c.moveTo(x,y);c.lineTo(x,headY+12);c.moveTo(x,headY+20);c.lineTo(x-20,headY-8-arc*22);c.moveTo(x,headY+20);c.lineTo(x+18,headY-5);c.stroke();
+ c.fillStyle='#e8c547';c.beginPath();c.arc(x,headY,11,0,Math.PI*2);c.fill();
+ c.fillStyle='#e09b25';c.beginPath();c.arc(x-25,headY-12-arc*18,8,0,Math.PI*2);c.fill();
+ c.fillStyle='#64748b';c.font='12px sans-serif';c.fillText(adjusted?'보정 예시(가상)':'기준 예시(가상)',12,18);
+}
+function render(){draw($('before'),state.progress,false);draw($('after'),state.progress,true);$('progress').value=Math.round(state.progress*100);$('progressText').textContent=Math.round(state.progress*100)+'%'}
+$('progress').oninput=e=>{state.progress=Number(e.target.value)/100;render()};
+$('play').onclick=()=>{state.playing=!state.playing;$('play').textContent=state.playing?'정지':'재생';if(state.playing){state.last=0;state.raf=requestAnimationFrame(step)}else cancelAnimationFrame(state.raf)};
+function step(t){if(!state.playing)return;if(!state.last)state.last=t;state.progress+=((t-state.last)/2200);state.last=t;if(state.progress>1)state.progress=0;render();state.raf=requestAnimationFrame(step)}
+$('reset').onclick=()=>{state.playing=false;cancelAnimationFrame(state.raf);state.progress=0;$('play').textContent='재생';render()};
+render();
+</script></body></html>
