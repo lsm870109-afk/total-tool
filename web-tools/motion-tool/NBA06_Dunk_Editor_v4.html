@@ -79,9 +79,9 @@ function renderBlock(){
  grid.append(makeField('최소 도약 거리',26,'SD 참고값: 0.1 ft (사용자 제시값)','text'));
  grid.append(makeField('최대 도약 거리',27,'SD 참고값: 2.0 ~ 2.5 ft (사용자 제시값)','text'));
  host.append(grid);
- const h=document.createElement('h3');h.textContent='DUNKPACK 허용 매트릭스 · 24행 (행 +28 ~ +51)';host.append(h);
+ const h=document.createElement('h3');h.textContent='DUNKPACK 허용 매트릭스 · 22행 (행 +28 ~ +49)';host.append(h);
  const matrix=document.createElement('div');matrix.className='matrix';
- for(let j=0;j<24;j++){const line=valAt(28+j).trim().toLowerCase();const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=line==='x';cb.dataset.offset=28+j;cb.addEventListener('change',()=>{state.edited[b.start+28+j]=cb.checked?'x':'-';validateAct()});lab.append(cb,document.createTextNode(' '+j));matrix.append(lab)}
+ for(let j=0;j<22;j++){const line=valAt(28+j).trim().toLowerCase();const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=line==='x';cb.dataset.offset=28+j;cb.addEventListener('change',()=>{state.edited[b.start+28+j]=cb.checked?'x':'-';validateAct()});lab.append(cb,document.createTextNode(' '+j));matrix.append(lab)}
  host.append(matrix);
  const f=document.createElement('p');f.className='muted';f.textContent='블록 종료 확인: 행 +52 = '+JSON.stringify(valAt(52))+' · 원본의 나머지 +53~+56행은 그대로 보존돼.';host.append(f);
  if(!b.complete){const warn=document.createElement('p');warn.className='note';warn.textContent='57행 경계가 다음 DNK 시작행과 겹치거나 파일 끝을 넘어. 이 블록은 편집을 적용하지 않는 게 안전해.';host.append(warn);host.querySelectorAll('input').forEach(x=>x.disabled=true)}
