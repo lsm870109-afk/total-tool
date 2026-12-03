@@ -7,11 +7,11 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,"Malgun Gothic",sans-serif}main{max-width:1100px;margin:auto;padding:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}h1{font-size:22px;margin:0 0 8px}h2{font-size:16px;margin:0 0 10px}.muted,small{color:var(--muted)}.row{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:8px 0}button{border:0;border-radius:7px;padding:9px 13px;background:var(--blue);color:white;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px}input[type=file]{max-width:100%}input[type=number]{width:105px}.note{padding:10px;border-radius:8px;background:var(--warn);margin:9px 0}.good{background:var(--good)}.bad{background:var(--bad)}#status{font-weight:600;margin-top:8px}.scroll{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:7px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}.fieldgrid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:10px}.field{border:1px solid var(--line);border-radius:8px;padding:9px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}.field input{width:100%}.block{border:1px solid var(--line);border-radius:9px;padding:12px;margin:10px 0}.blockhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.matrix{display:grid;grid-template-columns:repeat(11,minmax(45px,1fr));gap:5px;margin-top:9px}.matrix label{font-size:12px;border:1px solid var(--line);border-radius:5px;padding:4px;text-align:center}.matrix input{vertical-align:middle}.pill{display:inline-block;padding:2px 7px;border-radius:20px;background:var(--good);font-size:12px}@media(max-width:760px){.fieldgrid{grid-template-columns:repeat(2,minmax(130px,1fr))}.matrix{grid-template-columns:repeat(5,minmax(45px,1fr))}}
 </style></head><body><main>
 <h1>NBA Live 06 SD 캐릭터 Dunk Editor v4</h1>
-<p class="muted">aiact.viv 사용자 정의 아카이브 파싱 · Dunk.act 55행 블록 편집 · 재패킹</p>
+<p class="muted">aiact.viv 사용자 정의 아카이브 파싱 · Dunk.act 57행 블록 편집 · 재패킹</p>
 <div class="note">이 도구는 기존 파일의 행을 추가/삭제하지 않고 지정된 행의 값만 덮어써. 순정값은 파일을 읽었을 때의 원본값이며, SD 권장값은 참고 표시야. 림 판정/거리 필드 의미와 단위는 실제 게임에서 검증되지 않았으므로 권장값을 자동 적용하지 않아.</div>
 <section class="card"><h2>1. 원본 열기</h2><div class="row"><input type="file" id="source" accept=".viv,.act,.txt"><span id="sourceInfo" class="muted">aiact.viv 또는 Dunk.act 선택</span></div><div id="status" aria-live="polite">파일을 선택해줘.</div><div id="archiveInfo" class="muted"></div></section>
 <section class="card"><h2>2. 아카이브 항목</h2><div class="row"><button id="extract" disabled>Dunk.act 추출</button><button id="exportViv" disabled>현재 편집 내용으로 VIV 저장</button></div><div class="scroll"><table><thead><tr><th>파일</th><th>오프셋</th><th>크기</th></tr></thead><tbody id="entries"><tr><td colspan="3">파일을 열면 표시돼.</td></tr></tbody></table></div></section>
-<section class="card"><h2>3. Dunk.act 블록 편집</h2><p class="muted">각 DNK 시작행부터 55행 단위로 검사해. 순정값이 입력 초기값이고, SD 권장값은 아래 설명에만 표시돼.</p><div class="row"><label>블록 선택 <select id="blockSelect" disabled></select></label><span id="blockInfo" class="muted"></span></div><div id="editor"><p class="muted">Dunk.act를 열면 편집 항목이 표시돼.</p></div><div class="row"><button id="restore" disabled>선택 블록 원본값 복원</button><button id="saveAct" disabled>수정된 Dunk.act 저장</button></div></section>
+<section class="card"><h2>3. Dunk.act 블록 편집</h2><p class="muted">실제 aiact.viv의 DNK 시작행 간격(57행)을 기준으로 검사해. 순정값이 입력 초기값이고, SD 권장값은 아래 설명에만 표시돼.</p><div class="row"><label>블록 선택 <select id="blockSelect" disabled></select></label><span id="blockInfo" class="muted"></span></div><div id="editor"><p class="muted">Dunk.act를 열면 편집 항목이 표시돼.</p></div><div class="row"><button id="restore" disabled>선택 블록 원본값 복원</button><button id="saveAct" disabled>수정된 Dunk.act 저장</button></div></section>
 <section class="card"><h2>4. 편집 검증</h2><div id="validation" class="muted">아직 검사 전</div></section>
 </main>
 <script>
@@ -52,7 +52,7 @@ function parseAct(bytes){
  const lines=raw.split(/\r\n|\n|\r/);const starts=[];
  for(let i=0;i<lines.length;i++)if(/^DNK[^\s]*/i.test(lines[i].trim()))starts.push(i);
  const blocks=[];
- for(let n=0;n<starts.length;n++){const start=starts[n],end=start+55,next=starts[n+1];blocks.push({start,end,complete:end<=lines.length&&(!Number.isInteger(next)||next>=end),name:lines[start].trim()});}
+ for(let n=0;n<starts.length;n++){const start=starts[n],end=start+57,next=starts[n+1];blocks.push({start,end,complete:end<=lines.length&&(!Number.isInteger(next)||next>=end),name:lines[start].trim()});}
  return {raw,nl,lines,blocks};
 }
 function drawArchive(){const tb=$('entries');tb.innerHTML='';state.entries.forEach(e=>{const tr=document.createElement('tr');for(const v of [e.name,'0x'+e.offset.toString(16).toUpperCase(),e.size.toLocaleString()+' B']){const td=document.createElement('td');td.textContent=v;tr.append(td)}tb.append(tr)});}
@@ -69,7 +69,7 @@ function makeField(label,offset,help,type='text'){
 }
 function renderBlock(){
  const host=$('editor');host.innerHTML='';if(!state.blocks.length){host.textContent='DNK 시작행을 찾지 못했어.';return}
- const b=state.blocks[state.active];$('blockInfo').textContent='시작 행 '+(b.start+1)+' · '+(b.complete?'55행 블록':'블록 길이/경계 확인 필요');
+ const b=state.blocks[state.active];$('blockInfo').textContent='시작 행 '+(b.start+1)+' · '+(b.complete?'57행 블록':'블록 길이/경계 확인 필요');
  const grid=document.createElement('div');grid.className='fieldgrid';
  grid.append(makeField('발동 가중치',1,'SD 참고: 우선순위 조정은 실제 선택 로직 확인 후 적용.','text'));
  grid.append(makeField('동작 분류',3,'예: DUNK_REG','text'));
@@ -79,15 +79,15 @@ function renderBlock(){
  grid.append(makeField('최소 도약 거리',26,'SD 참고값: 0.1 ft (사용자 제시값)','text'));
  grid.append(makeField('최대 도약 거리',27,'SD 참고값: 2.0 ~ 2.5 ft (사용자 제시값)','text'));
  host.append(grid);
- const h=document.createElement('h3');h.textContent='DUNKPACK 허용 매트릭스 · 22행 (행 +28 ~ +49)';host.append(h);
+ const h=document.createElement('h3');h.textContent='DUNKPACK 허용 매트릭스 · 24행 (행 +28 ~ +51)';host.append(h);
  const matrix=document.createElement('div');matrix.className='matrix';
- for(let j=0;j<22;j++){const line=valAt(28+j).trim().toLowerCase();const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=line==='x';cb.dataset.offset=28+j;cb.addEventListener('change',()=>{state.edited[b.start+28+j]=cb.checked?'x':'-';validateAct()});lab.append(cb,document.createTextNode(' '+j));matrix.append(lab)}
+ for(let j=0;j<24;j++){const line=valAt(28+j).trim().toLowerCase();const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=line==='x';cb.dataset.offset=28+j;cb.addEventListener('change',()=>{state.edited[b.start+28+j]=cb.checked?'x':'-';validateAct()});lab.append(cb,document.createTextNode(' '+j));matrix.append(lab)}
  host.append(matrix);
- const f=document.createElement('p');f.className='muted';f.textContent='블록 종료 확인: 행 +50 = '+JSON.stringify(valAt(50))+' · 원본의 나머지 +51~+54행은 그대로 보존돼.';host.append(f);
+ const f=document.createElement('p');f.className='muted';f.textContent='블록 종료 확인: 행 +52 = '+JSON.stringify(valAt(50))+' · 원본의 나머지 +53~+56행은 그대로 보존돼.';host.append(f);
  if(!b.complete){const warn=document.createElement('p');warn.className='note';warn.textContent='55행 경계가 다음 DNK 시작행과 겹치거나 파일 끝을 넘어. 이 블록은 편집을 적용하지 않는 게 안전해.';host.append(warn);host.querySelectorAll('input').forEach(x=>x.disabled=true)}
 }
 function validateAct(){
- let issues=[];state.blocks.forEach((b,i)=>{if(!b.complete)issues.push('블록 '+(i+1)+'의 55행 경계가 유효하지 않음');if(state.edited[b.start+50]?.trim()!=='F')issues.push('블록 '+(i+1)+'의 +50 종료 구분자가 F가 아님')});
+ let issues=[];state.blocks.forEach((b,i)=>{if(!b.complete)issues.push('블록 '+(i+1)+'의 55행 경계가 유효하지 않음');if(state.edited[b.start+52]?.trim()!=='F')issues.push('블록 '+(i+1)+'의 +50 종료 구분자가 F가 아님')});
  const lineCount=state.edited.length===state.lines.length;const text=state.edited.join(state.newline);const bytes=te.encode(text);
  $('validation').textContent='DNK 블록 '+state.blocks.length+'개 · 원본 행 수 '+state.lines.length+' / 수정 행 수 '+state.edited.length+' · 출력 크기 '+bytes.length+' B · '+(issues.length?issues.join(' / '):'행 수와 +50 종료 구분자 검사 통과');
  $('validation').className=issues.length||!lineCount?'note':'note good';
@@ -116,7 +116,7 @@ $('source').addEventListener('change',async ev=>{
  }catch(err){status('분석 실패: '+err.message,'bad');$('archiveInfo').textContent='읽기 실패';$('exportViv').disabled=true;$('extract').disabled=true}
 });
 $('blockSelect').addEventListener('change',e=>{state.active=Number(e.target.value);renderBlock()});
-$('restore').onclick=()=>{const b=state.blocks[state.active];for(let i=0;i<55;i++)state.edited[b.start+i]=state.lines[b.start+i];renderBlock();validateAct()};
+$('restore').onclick=()=>{const b=state.blocks[state.active];for(let i=0;i<57;i++)state.edited[b.start+i]=state.lines[b.start+i];renderBlock();validateAct()};
 $('extract').onclick=()=>{if(state.actBytes)saveBlob(state.actBytes,'Dunk.act')};
 $('saveAct').onclick=()=>{if(!$('saveAct').disabled)saveBlob(buildAct(),'Dunk_SD_edited.act')};
 $('exportViv').onclick=()=>{try{const out=repackAiact(buildAct());saveBlob(out,'aiact_SD_dunk_edited.viv');status('VIV 재패킹 및 다른 내부 항목 보존 검사 통과. 인게임 검증은 별도야.','good')}catch(e){status('재패킹 실패: '+e.message,'bad')}};
