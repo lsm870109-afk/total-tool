@@ -1,186 +1,123 @@
 <!doctype html>
-<html lang="ko">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
-<title>NBA Live 06 Dunk Editor v4</title>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NBA Live 06 SD Dunk Editor v4</title>
 <style>
 :root{color-scheme:light dark;--bg:#f4f6fa;--card:#fff;--ink:#202938;--muted:#657184;--line:#d9dfeb;--blue:#2456d6;--warn:#fff2cc;--good:#e6f6eb;--bad:#fde8e7}
 @media(prefers-color-scheme:dark){:root{--bg:#141820;--card:#1d2430;--ink:#e8edf5;--muted:#a5afbf;--line:#394354;--blue:#83a5ff;--warn:#473d21;--good:#183b2a;--bad:#482522}}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,"Malgun Gothic",sans-serif}
-main{max-width:980px;margin:auto;padding:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}
-h1{font-size:22px;margin:0 0 8px}h2{font-size:16px;margin:0 0 10px}.muted,small{color:var(--muted)}
-.row{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:8px 0}
-button{border:0;border-radius:7px;padding:9px 13px;background:var(--blue);color:white;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}
-input,select,textarea{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px}
-input[type=file]{max-width:100%}textarea{width:100%;min-height:180px;font:12px/1.45 ui-monospace,monospace}
-table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}
-th{color:var(--muted)}.scroll{max-height:310px;overflow:auto;border:1px solid var(--line);border-radius:7px}
-.note{padding:10px;border-radius:8px;background:var(--warn);margin:9px 0}.good{background:var(--good)}.bad{background:var(--bad)}
-#status{font-weight:600;margin-top:8px}.pill{display:inline-block;padding:2px 7px;border-radius:20px;background:var(--good);font-size:12px}
-canvas{max-width:100%;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:680px){.grid{grid-template-columns:1fr}}
-</style>
-</head>
-<body><main>
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,"Malgun Gothic",sans-serif}main{max-width:1100px;margin:auto;padding:18px}.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin:0 0 14px}h1{font-size:22px;margin:0 0 8px}h2{font-size:16px;margin:0 0 10px}.muted,small{color:var(--muted)}.row{display:flex;flex-wrap:wrap;align-items:center;gap:9px;margin:8px 0}button{border:0;border-radius:7px;padding:9px 13px;background:var(--blue);color:white;font:inherit;cursor:pointer}button:disabled{opacity:.45;cursor:not-allowed}input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:7px}input[type=file]{max-width:100%}input[type=number]{width:105px}.note{padding:10px;border-radius:8px;background:var(--warn);margin:9px 0}.good{background:var(--good)}.bad{background:var(--bad)}#status{font-weight:600;margin-top:8px}.scroll{max-height:280px;overflow:auto;border:1px solid var(--line);border-radius:7px}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:7px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}.fieldgrid{display:grid;grid-template-columns:repeat(4,minmax(150px,1fr));gap:10px}.field{border:1px solid var(--line);border-radius:8px;padding:9px}.field label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}.field input{width:100%}.block{border:1px solid var(--line);border-radius:9px;padding:12px;margin:10px 0}.blockhead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}.matrix{display:grid;grid-template-columns:repeat(11,minmax(45px,1fr));gap:5px;margin-top:9px}.matrix label{font-size:12px;border:1px solid var(--line);border-radius:5px;padding:4px;text-align:center}.matrix input{vertical-align:middle}.pill{display:inline-block;padding:2px 7px;border-radius:20px;background:var(--good);font-size:12px}@media(max-width:760px){.fieldgrid{grid-template-columns:repeat(2,minmax(130px,1fr))}.matrix{grid-template-columns:repeat(5,minmax(45px,1fr))}}
+</style></head><body><main>
 <h1>NBA Live 06 SD 캐릭터 Dunk Editor v4</h1>
-<p class="muted">VIV 컨테이너 검사 · Dunk.act 추출 · 동일 크기 교체 · 무결성 확인</p>
-<div class="note">중요: 림 높이·도약 거리·가중치·DUNKPACK의 실제 필드 위치와 자료형은 현재 확인되지 않았어. 확인되지 않은 숫자 위치에 임의로 값을 쓰지 않도록 v4는 먼저 파일 구조를 안전하게 검사하고, 원본과 크기가 같은 Dunk.act 교체만 허용해. 실제 판정 필드 편집은 Dunk.act 원본과 포맷 분석 후 연결해야 해.</div>
-
-<section class="card">
-<h2>1. 원본 파일 열기</h2>
-<div class="row"><input type="file" id="source" accept=".viv,.act,.txt"><span id="sourceInfo" class="muted">aiact.viv 또는 단독 Dunk.act 선택</span></div>
-<div id="status" aria-live="polite">파일을 선택해줘.</div>
-</section>
-
-<section class="card">
-<h2>2. VIV 내부 항목 검사</h2>
-<div class="row"><span id="archiveInfo" class="muted">아직 분석 전</span><button id="extract" disabled>Dunk.act 추출 저장</button></div>
-<div class="scroll"><table><thead><tr><th>이름</th><th>오프셋</th><th>크기</th><th>검사</th></tr></thead><tbody id="entries"><tr><td colspan="4">VIV 파일을 열면 항목이 표시돼.</td></tr></tbody></table></div>
-</section>
-
-<section class="card">
-<h2>3. Dunk.act 교체</h2>
-<p class="muted">교체 파일은 원본 내부 Dunk.act와 바이트 크기가 같아야 해. 크기가 다르면 오프셋과 BIGF 디렉터리 재구성이 필요하므로 안전을 위해 중단해.</p>
-<div class="row"><label>교체할 Dunk.act <input type="file" id="replacement" accept=".act,.txt"></label></div>
-<div class="row"><button id="apply" disabled>교체본 VIV 만들기</button><span id="replaceInfo" class="muted"></span></div>
-</section>
-
-<section class="card">
-<h2>4. 선택 항목 내용 확인</h2>
-<div class="row"><label>항목 <select id="entrySelect" disabled></select></label><button id="saveSelected" disabled>선택 항목 추출</button></div>
-<div class="row"><span id="contentInfo" class="muted">내용 미리보기는 텍스트로 판별 가능한 파일에 한해 표시돼.</span></div>
-<textarea id="textPreview" readonly placeholder="선택한 항목의 텍스트 미리보기 (바이너리 데이터는 표시하지 않음)"></textarea>
-</section>
-
-<section class="card">
-<h2>5. 덩크 궤적 개략 미리보기</h2>
-<div class="row"><button id="play">재생 / 정지</button><button id="reset">처음으로</button><label>진행도 <input id="progress" type="range" min="0" max="100" value="0"></label><span id="progressText">0%</span></div>
-<div class="grid"><div><b>개략 기준</b><canvas id="before" width="420" height="240"></canvas></div><div><b>개략 보정 예시</b><canvas id="after" width="420" height="240"></canvas></div></div>
-<p class="muted">이 그림은 UI 미리보기일 뿐 실제 NBA Live 06 모션 데이터나 인게임 판정을 재현하지 않아.</p>
-</section>
+<p class="muted">aiact.viv 사용자 정의 아카이브 파싱 · Dunk.act 55행 블록 편집 · 재패킹</p>
+<div class="note">이 도구는 기존 파일의 행을 추가/삭제하지 않고 지정된 행의 값만 덮어써. 순정값은 파일을 읽었을 때의 원본값이며, SD 권장값은 참고 표시야. 림 판정/거리 필드 의미와 단위는 실제 게임에서 검증되지 않았으므로 권장값을 자동 적용하지 않아.</div>
+<section class="card"><h2>1. 원본 열기</h2><div class="row"><input type="file" id="source" accept=".viv,.act,.txt"><span id="sourceInfo" class="muted">aiact.viv 또는 Dunk.act 선택</span></div><div id="status" aria-live="polite">파일을 선택해줘.</div><div id="archiveInfo" class="muted"></div></section>
+<section class="card"><h2>2. 아카이브 항목</h2><div class="row"><button id="extract" disabled>Dunk.act 추출</button><button id="exportViv" disabled>현재 편집 내용으로 VIV 저장</button></div><div class="scroll"><table><thead><tr><th>파일</th><th>오프셋</th><th>크기</th></tr></thead><tbody id="entries"><tr><td colspan="3">파일을 열면 표시돼.</td></tr></tbody></table></div></section>
+<section class="card"><h2>3. Dunk.act 블록 편집</h2><p class="muted">각 DNK 시작행부터 55행 단위로 검사해. 순정값이 입력 초기값이고, SD 권장값은 아래 설명에만 표시돼.</p><div class="row"><label>블록 선택 <select id="blockSelect" disabled></select></label><span id="blockInfo" class="muted"></span></div><div id="editor"><p class="muted">Dunk.act를 열면 편집 항목이 표시돼.</p></div><div class="row"><button id="restore" disabled>선택 블록 원본값 복원</button><button id="saveAct" disabled>수정된 Dunk.act 저장</button></div></section>
+<section class="card"><h2>4. 편집 검증</h2><div id="validation" class="muted">아직 검사 전</div></section>
 </main>
 <script>
 'use strict';
-const $=id=>document.getElementById(id);
-let state={buffer:null,name:'',isViv:false,entries:[],selected:-1,dunkIndex:-1,replacement:null,raf:0,playing:false,last:0,progress:0};
-const dec=new TextDecoder();
-function u32(dv,p){return dv.getUint32(p,false)}
-function parseBigF(buffer){
- const u8=new Uint8Array(buffer),dv=new DataView(buffer);
- if(u8.length<16||dec.decode(u8.subarray(0,4))!=='BIGF')throw Error('BIGF 헤더가 없어. aiact.viv 형식이 맞는지 확인해줘.');
- const declared=u32(dv,4),count=u32(dv,8);
- if(count>10000)throw Error('항목 수가 비정상적으로 커.');
- let p=16;const entries=[];
- for(let i=0;i<count;i++){
-  if(p+8>u8.length)throw Error('디렉터리 항목이 파일 범위를 벗어났어.');
-  const offset=u32(dv,p),size=u32(dv,p+4);let z=p+8;
-  while(z<u8.length&&u8[z]!==0)z++;
-  if(z===u8.length)throw Error('파일 이름의 종료 문자를 찾지 못했어.');
-  const name=dec.decode(u8.subarray(p+8,z));
-  if(!name||offset<16||offset+size>u8.length)throw Error('항목 오프셋/크기가 유효하지 않아: '+name);
-  entries.push({name,offset,size,dirStart:p,dirEnd:z+1});
-  p=z+1;
+const $=id=>document.getElementById(id), te=new TextEncoder(), td=new TextDecoder('utf-8');
+const state={buffer:null,name:'',isViv:false,entries:[],dunkIndex:-1,actBytes:null,actText:'',lines:[],newline:'\n',blocks:[],active:0,edited:null,archiveMeta:null};
+const MAGIC=[0xc0,0xfb,0x01,0x23], ALIGN=0x800, HEADER=12;
+function status(s,k=''){ $('status').textContent=s;$('status').className=k; }
+function u24(b,p){return b[p]*65536+b[p+1]*256+b[p+2]}
+function put24(b,p,n){if(!Number.isInteger(n)||n<0||n>0xffffff)throw Error('24비트 오프셋/크기 범위를 초과했어.');b[p]=(n>>>16)&255;b[p+1]=(n>>>8)&255;b[p+2]=n&255}
+function align(n,a=ALIGN){return Math.ceil(n/a)*a}
+function parseAiact(buffer){
+ const b=new Uint8Array(buffer);if(b.length<ALIGN||!MAGIC.every((v,i)=>b[i]===v))throw Error('aiact 사용자 정의 헤더(c0 fb 01 23)가 없어. BIGF 형식으로 오인하지 않도록 중단했어.');
+ let p=HEADER, records=[];
+ while(p<b.length){let z=p;while(z<b.length&&b[z]!==0)z++;if(z>=b.length)throw Error('디렉터리 파일명 종료 문자가 없어.');
+  if(z===p){if(p+6>b.length)throw Error('디렉터리 종료 표식이 잘렸어.');break}
+  if(z+7>b.length)throw Error('디렉터리 항목이 잘렸어.');
+  const name=td.decode(b.subarray(p,z));const field=z+1;
+  records.push({name,field,nextOffset:u24(b,field),nextSize:u24(b,field+3)});p=field+6;
+  if(records.length>512)throw Error('항목 수가 비정상적으로 많아.');
  }
- const dirEnd=p;
- for(const e of entries){if(e.offset<dirEnd)throw Error('항목 데이터가 디렉터리 영역과 겹쳐. 이 형식은 안전하게 수정하지 않을게.')}
- return {entries,declared,count,dirEnd,header:u8.slice(0,16)};
+ const dirEnd=p, entries=[];let offset=ALIGN;
+ for(let i=0;i<records.length;i++){
+  const r=records[i];let size;
+  if(i===0){const next=r.nextOffset;if(next<=offset||next>b.length)throw Error('첫 데이터 오프셋이 유효하지 않아.');let end=next;while(end>offset&&b[end-1]===0)end--;size=end-offset;}
+  else size=records[i-1].nextSize;
+  if(offset+size>b.length)throw Error('데이터 범위를 벗어남: '+r.name);
+  entries.push({name:r.name,offset,size,field:r.field});
+  if(i<records.length-1){if(r.nextOffset<=offset||r.nextOffset>b.length)throw Error('다음 파일 오프셋 오류: '+r.name);offset=r.nextOffset;}
+ }
+ if(!records.length||dirEnd>ALIGN)throw Error('디렉터리 구조 또는 데이터 시작 위치가 예상과 달라.');
+ const dunkIndex=entries.findIndex(e=>/dunk\.act$/i.test(e.name));
+ if(dunkIndex<0)throw Error('아카이브 안에서 Dunk.act를 찾지 못했어.');
+ return {entries,dirEnd,dunkIndex,header:b.slice(0,HEADER)};
 }
-function setStatus(msg,kind=''){ $('status').textContent=msg;$('status').className=kind; }
-function fmt(n){return n.toLocaleString('en-US')+' B'}
-function renderEntries(){
- const body=$('entries');body.innerHTML='';
- state.entries.forEach((e,i)=>{
-  const tr=document.createElement('tr');
-  const valid=e.offset+e.size<=state.buffer.byteLength;
-  const td1=document.createElement('td'),b=document.createElement('button');
-  b.type='button';b.textContent=e.name;b.style.padding='3px 7px';b.onclick=()=>selectEntry(i);td1.append(b);
-  const td2=document.createElement('td');td2.textContent='0x'+e.offset.toString(16).toUpperCase();
-  const td3=document.createElement('td');td3.textContent=fmt(e.size);
-  const td4=document.createElement('td');td4.textContent=valid?'범위 정상':'범위 오류';
-  tr.append(td1,td2,td3,td4);body.append(tr);
- });
+function parseAct(bytes){
+ const raw=td.decode(bytes);const nl=raw.includes('\r\n')?'\r\n':raw.includes('\r')?'\r':'\n';
+ const lines=raw.split(/\r\n|\n|\r/);const starts=[];
+ for(let i=0;i<lines.length;i++)if(/^DNK[^\s]*/i.test(lines[i].trim()))starts.push(i);
+ const blocks=[];
+ for(let n=0;n<starts.length;n++){const start=starts[n],end=start+55,next=starts[n+1];blocks.push({start,end,complete:end<=lines.length&&(!Number.isInteger(next)||next>=end),name:lines[start].trim()});}
+ return {raw,nl,lines,blocks};
 }
-function selectEntry(i){
- state.selected=i;const e=state.entries[i];$('entrySelect').value=String(i);
- $('saveSelected').disabled=false;
- const bytes=new Uint8Array(state.buffer,e.offset,e.size);
- let printable=true;for(let j=0;j<Math.min(bytes.length,4096);j++){const c=bytes[j];if(c===0){printable=false;break}if(c<9||(c>13&&c<32)){printable=false;break}}
- if(printable&&bytes.length<=200000){
-  $('textPreview').value=dec.decode(bytes);$('contentInfo').textContent='텍스트로 표시 가능한 항목 · '+fmt(e.size);
- }else{$('textPreview').value='';$('contentInfo').textContent='바이너리 또는 비텍스트 항목 · '+fmt(e.size)+' · 원시 바이트 편집은 비활성화'}
+function drawArchive(){const tb=$('entries');tb.innerHTML='';state.entries.forEach(e=>{const tr=document.createElement('tr');for(const v of [e.name,'0x'+e.offset.toString(16).toUpperCase(),e.size.toLocaleString()+' B']){const td=document.createElement('td');td.textContent=v;tr.append(td)}tb.append(tr)});}
+function getActBytes(){const e=state.entries[state.dunkIndex];return state.isViv?new Uint8Array(state.buffer,e.offset,e.size):new Uint8Array(state.buffer)}
+function loadAct(bytes){
+ state.actBytes=new Uint8Array(bytes);const p=parseAct(state.actBytes);state.actText=p.raw;state.lines=p.lines;state.newline=p.nl;state.blocks=p.blocks;state.edited=state.lines.slice();state.active=0;
+ $('blockSelect').innerHTML=state.blocks.map((b,i)=>'<option value="'+i+'">'+(i+1)+'. '+b.name+'</option>').join('');$('blockSelect').disabled=!state.blocks.length;
+ $('saveAct').disabled=!state.blocks.length;$('restore').disabled=!state.blocks.length;
+ renderBlock();validateAct();
+}
+function valAt(offset){return state.edited[state.blocks[state.active].start+offset]??''}
+function makeField(label,offset,help,type='text'){
+ const wrap=document.createElement('div');wrap.className='field';const l=document.createElement('label');l.textContent=label+' · 행 +'+offset+' (순정값)';const input=document.createElement('input');input.type=type;input.value=valAt(offset);input.dataset.offset=offset;input.dataset.kind='field';input.addEventListener('change',()=>{state.edited[state.blocks[state.active].start+offset]=input.value;validateAct()});const small=document.createElement('small');small.textContent=help;wrap.append(l,input,small);return wrap;
+}
+function renderBlock(){
+ const host=$('editor');host.innerHTML='';if(!state.blocks.length){host.textContent='DNK 시작행을 찾지 못했어.';return}
+ const b=state.blocks[state.active];$('blockInfo').textContent='시작 행 '+(b.start+1)+' · '+(b.complete?'55행 블록':'블록 길이/경계 확인 필요');
+ const grid=document.createElement('div');grid.className='fieldgrid';
+ grid.append(makeField('발동 가중치',1,'SD 참고: 우선순위 조정은 실제 선택 로직 확인 후 적용.','text'));
+ grid.append(makeField('동작 분류',3,'예: DUNK_REG','text'));
+ grid.append(makeField('최소 진입 각도',13,'SD 참고: 순정값 유지부터 권장.','text'));
+ grid.append(makeField('최대 진입 각도',14,'SD 참고: 순정값 유지부터 권장.','text'));
+ grid.append(makeField('림 도달 높이 판정치',16,'SD 참고값: 8.5 ~ 9.2 (사용자 제시값)','text'));
+ grid.append(makeField('최소 도약 거리',26,'SD 참고값: 0.1 ft (사용자 제시값)','text'));
+ grid.append(makeField('최대 도약 거리',27,'SD 참고값: 2.0 ~ 2.5 ft (사용자 제시값)','text'));
+ host.append(grid);
+ const h=document.createElement('h3');h.textContent='DUNKPACK 허용 매트릭스 · 22행 (행 +28 ~ +49)';host.append(h);
+ const matrix=document.createElement('div');matrix.className='matrix';
+ for(let j=0;j<22;j++){const line=valAt(28+j).trim().toLowerCase();const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=line==='x';cb.dataset.offset=28+j;cb.addEventListener('change',()=>{state.edited[b.start+28+j]=cb.checked?'x':'-';validateAct()});lab.append(cb,document.createTextNode(' '+j));matrix.append(lab)}
+ host.append(matrix);
+ const f=document.createElement('p');f.className='muted';f.textContent='블록 종료 확인: 행 +50 = '+JSON.stringify(valAt(50))+' · 원본의 나머지 +51~+54행은 그대로 보존돼.';host.append(f);
+ if(!b.complete){const warn=document.createElement('p');warn.className='note';warn.textContent='55행 경계가 다음 DNK 시작행과 겹치거나 파일 끝을 넘어. 이 블록은 편집을 적용하지 않는 게 안전해.';host.append(warn);host.querySelectorAll('input').forEach(x=>x.disabled=true)}
+}
+function validateAct(){
+ let issues=[];state.blocks.forEach((b,i)=>{if(!b.complete)issues.push('블록 '+(i+1)+'의 55행 경계가 유효하지 않음');if(state.edited[b.start+50]?.trim()!=='F')issues.push('블록 '+(i+1)+'의 +50 종료 구분자가 F가 아님')});
+ const lineCount=state.edited.length===state.lines.length;const text=state.edited.join(state.newline);const bytes=te.encode(text);
+ $('validation').textContent='DNK 블록 '+state.blocks.length+'개 · 원본 행 수 '+state.lines.length+' / 수정 행 수 '+state.edited.length+' · 출력 크기 '+bytes.length+' B · '+(issues.length?issues.join(' / '):'행 수와 +50 종료 구분자 검사 통과');
+ $('validation').className=issues.length||!lineCount?'note':'note good';
+ $('saveAct').disabled=!state.blocks.length||!lineCount||issues.length>0;
 }
 function saveBlob(bytes,name){const url=URL.createObjectURL(new Blob([bytes],{type:'application/octet-stream'}));const a=document.createElement('a');a.href=url;a.download=name;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500)}
-function findDunk(){return state.entries.findIndex(e=>/^(?:.*[\\/])?dunk\.act$/i.test(e.name)||/dunk\.act$/i.test(e.name))}
-$('source').addEventListener('change',async e=>{
- const f=e.target.files?.[0];if(!f)return;
- try{
-  const buffer=await f.arrayBuffer();state={...state,buffer,name:f.name,isViv:false,entries:[],selected:-1,dunkIndex:-1,replacement:null};
-  $('replacement').value='';$('apply').disabled=true;$('extract').disabled=true;$('saveSelected').disabled=true;$('entrySelect').disabled=true;$('textPreview').value='';
-  if(new Uint8Array(buffer,0,Math.min(4,buffer.byteLength)).length===4&&dec.decode(new Uint8Array(buffer,0,4))==='BIGF'){
-   const parsed=parseBigF(buffer);state.isViv=true;state.entries=parsed.entries;state.dunkIndex=findDunk();
-   $('archiveInfo').textContent='BIGF · '+parsed.count+'개 항목 · 헤더 파일 크기 '+fmt(parsed.declared)+' · 디렉터리 끝 0x'+parsed.dirEnd.toString(16);
-   $('entrySelect').innerHTML=state.entries.map((x,i)=>'<option value="'+i+'">'+x.name+'</option>').join('');$('entrySelect').disabled=false;
-   renderEntries();$('extract').disabled=state.dunkIndex<0;
-   if(state.dunkIndex>=0){selectEntry(state.dunkIndex);setStatus('VIV 분석 완료. Dunk.act 항목을 찾았어.','good')}
-   else{setStatus('VIV 디렉터리는 읽었지만 이름에 Dunk.act가 포함된 항목을 찾지 못했어.','')}
-   $('sourceInfo').textContent=f.name+' · '+fmt(f.size);
-  }else{
-   state.isViv=false;state.entries=[{name:f.name,offset:0,size:buffer.byteLength}];state.dunkIndex=0;
-   $('archiveInfo').textContent='단독 파일 · '+fmt(buffer.byteLength);renderEntries();$('entrySelect').innerHTML='<option value="0">'+f.name+'</option>';$('entrySelect').disabled=false;selectEntry(0);
-   $('extract').disabled=false;setStatus('단독 파일을 열었어. VIV 재패킹은 제공되지 않아.','good');
-  }
- }catch(err){setStatus('열기 실패: '+err.message,'bad');$('archiveInfo').textContent='분석 실패';}
-});
-$('entrySelect').addEventListener('change',e=>selectEntry(Number(e.target.value)));
-$('extract').onclick=()=>{
- if(!state.buffer)return;
- if(state.isViv){const e=state.entries[state.dunkIndex];saveBlob(new Uint8Array(state.buffer,e.offset,e.size),e.name.split(/[\\/]/).pop())}
- else saveBlob(state.buffer,state.name);
-};
-$('saveSelected').onclick=()=>{
- if(state.selected<0)return;const e=state.entries[state.selected];
- const bytes=state.isViv?new Uint8Array(state.buffer,e.offset,e.size):new Uint8Array(state.buffer);
- saveBlob(bytes,e.name.split(/[\\/]/).pop());
-};
-$('replacement').addEventListener('change',async e=>{
- const f=e.target.files?.[0];state.replacement=null;$('apply').disabled=true;$('replaceInfo').textContent='';
- if(!f||!state.buffer)return;
- const b=await f.arrayBuffer();state.replacement={buffer:b,name:f.name};
- const target=state.isViv?state.entries[state.dunkIndex]:state.entries[0];
- if(!target){$('replaceInfo').textContent='교체 대상 Dunk.act를 찾지 못했어.';return}
- if(b.byteLength!==target.size){$('replaceInfo').textContent='크기 불일치: 원본 '+fmt(target.size)+' / 교체 '+fmt(b.byteLength)+' · 적용 차단';return}
- $('apply').disabled=false;$('replaceInfo').textContent='크기 일치 · '+fmt(b.byteLength)+' · 교체 가능';
-});
-$('apply').onclick=()=>{
- try{
-  if(!state.replacement)throw Error('교체 파일을 먼저 선택해줘.');
-  const target=state.isViv?state.entries[state.dunkIndex]:state.entries[0];if(!target)throw Error('교체 대상이 없어.');
-  if(state.replacement.buffer.byteLength!==target.size)throw Error('원본과 크기가 달라서 중단했어.');
-  const out=new Uint8Array(state.buffer.slice(0));out.set(new Uint8Array(state.replacement.buffer),target.offset);
-  if(state.isViv){const check=parseBigF(out.buffer);const e=check.entries[state.dunkIndex];if(e.offset!==target.offset||e.size!==target.size)throw Error('저장 전 무결성 검사 실패')}
-  saveBlob(out,state.isViv?'aiact_dunk_replaced.viv':'Dunk_act_replaced.act');
-  setStatus('교체본 생성 완료. 원본 파일은 변경하지 않았어.','good');
- }catch(err){setStatus('교체 실패: '+err.message,'bad')}
-};
-// 개략 애니메이션
-function draw(canvas,p,adjusted){
- const c=canvas.getContext('2d'),w=canvas.width,h=canvas.height;c.clearRect(0,0,w,h);
- const floor=205,hoopX=330,hoopY=72,arc=Math.sin(p*Math.PI),lift=adjusted?42:0;
- c.strokeStyle='#8793a5';c.lineWidth=2;c.beginPath();c.moveTo(15,floor);c.lineTo(w-15,floor);c.stroke();
- c.strokeStyle='#e07a27';c.lineWidth=4;c.beginPath();c.moveTo(hoopX-42,hoopY);c.lineTo(hoopX,hoopY);c.stroke();
- c.strokeStyle='#475569';c.beginPath();c.moveTo(hoopX-42,hoopY-34);c.lineTo(hoopX-42,hoopY+12);c.stroke();
- c.strokeStyle='#60a5fa';c.setLineDash([3,4]);c.beginPath();for(let t=0;t<=1;t+=.04){let x=75+245*t,y=165-arc*110*t*(1-t)*4;if(t===0)c.moveTo(x,y);else c.lineTo(x,y)}c.stroke();c.setLineDash([]);
- const x=75+245*p,y=floor-35-arc*(82+lift),headY=y-34;
- c.strokeStyle='#2456d6';c.lineWidth=4;c.beginPath();c.moveTo(x,y);c.lineTo(x-9,y+28);c.moveTo(x,y);c.lineTo(x+11,y+28);c.moveTo(x,y);c.lineTo(x,headY+12);c.moveTo(x,headY+20);c.lineTo(x-20,headY-8-arc*22);c.moveTo(x,headY+20);c.lineTo(x+18,headY-5);c.stroke();
- c.fillStyle='#e8c547';c.beginPath();c.arc(x,headY,11,0,Math.PI*2);c.fill();
- c.fillStyle='#e09b25';c.beginPath();c.arc(x-25,headY-12-arc*18,8,0,Math.PI*2);c.fill();
- c.fillStyle='#64748b';c.font='12px sans-serif';c.fillText(adjusted?'보정 예시(가상)':'기준 예시(가상)',12,18);
+function buildAct(){return te.encode(state.edited.join(state.newline))}
+function repackAiact(replacement){
+ const old=new Uint8Array(state.buffer),ents=state.entries;const dir=[];let dirSize=0;
+ for(const e of ents){const nb=te.encode(e.name);dir.push({name:nb});dirSize+=nb.length+1+6}
+ dirSize+=6;if(HEADER+dirSize>ALIGN)throw Error('재구성된 디렉터리가 0x800 데이터 시작점을 넘어.');
+ const offsets=[];let cursor=ALIGN;for(let i=0;i<ents.length;i++){offsets.push(cursor);const data=(i===state.dunkIndex)?replacement:new Uint8Array(old.buffer,old.byteOffset+ents[i].offset,ents[i].size);cursor=align(cursor+data.length)}
+ if(cursor>0xffffff)throw Error('파일 크기가 24비트 오프셋 한도를 초과해.');
+ const out=new Uint8Array(cursor);out.set(old.subarray(0,HEADER));let p=HEADER;
+ for(let i=0;i<ents.length;i++){out.set(dir[i].name,p);p+=dir[i].name.length;out[p++]=0;if(i+1<ents.length){put24(out,p,offsets[i+1]);put24(out,p+3,(i+1===state.dunkIndex)?replacement.length:ents[i+1].size)}else{put24(out,p,0);put24(out,p+3,0)}p+=6}
+ for(let i=0;i<ents.length;i++){const data=(i===state.dunkIndex)?replacement:new Uint8Array(old.buffer,old.byteOffset+ents[i].offset,ents[i].size);out.set(data,offsets[i])}
+ const check=parseAiact(out.buffer);if(check.entries.length!==ents.length||check.dunkIndex!==state.dunkIndex)throw Error('재패킹 후 디렉터리 검증 실패');
+ for(let i=0;i<ents.length;i++){if(i===state.dunkIndex)continue;const a=new Uint8Array(old.buffer,old.byteOffset+ents[i].offset,ents[i].size),c=out.subarray(check.entries[i].offset,check.entries[i].offset+check.entries[i].size);if(a.length!==c.length||a.some((v,j)=>v!==c[j]))throw Error('다른 항목 데이터가 변경됨: '+ents[i].name)}
+ return out;
 }
-function render(){draw($('before'),state.progress,false);draw($('after'),state.progress,true);$('progress').value=Math.round(state.progress*100);$('progressText').textContent=Math.round(state.progress*100)+'%'}
-$('progress').oninput=e=>{state.progress=Number(e.target.value)/100;render()};
-$('play').onclick=()=>{state.playing=!state.playing;$('play').textContent=state.playing?'정지':'재생';if(state.playing){state.last=0;state.raf=requestAnimationFrame(step)}else cancelAnimationFrame(state.raf)};
-function step(t){if(!state.playing)return;if(!state.last)state.last=t;state.progress+=((t-state.last)/2200);state.last=t;if(state.progress>1)state.progress=0;render();state.raf=requestAnimationFrame(step)}
-$('reset').onclick=()=>{state.playing=false;cancelAnimationFrame(state.raf);state.progress=0;$('play').textContent='재생';render()};
-render();
-</script></body></html>
+$('source').addEventListener('change',async ev=>{
+ const f=ev.target.files?.[0];if(!f)return;try{state.buffer=await f.arrayBuffer();state.name=f.name;state.isViv=false;state.entries=[];state.dunkIndex=-1;
+ const b=new Uint8Array(state.buffer);if(b.length>=4&&MAGIC.every((v,i)=>b[i]===v)){const parsed=parseAiact(state.buffer);state.isViv=true;state.entries=parsed.entries;state.dunkIndex=parsed.dunkIndex;state.archiveMeta=parsed;drawArchive();$('archiveInfo').textContent='aiact custom archive · '+state.entries.length+' entries · directory end 0x'+parsed.dirEnd.toString(16)+' · first payload 0x800';$('exportViv').disabled=false;$('extract').disabled=false;loadAct(getActBytes());}
+ else{state.entries=[{name:f.name,offset:0,size:b.length}];state.dunkIndex=0;drawArchive();$('archiveInfo').textContent='단독 ACT/TXT 파일 · '+b.length+' bytes';$('exportViv').disabled=true;$('extract').disabled=false;loadAct(b)}
+ $('sourceInfo').textContent=f.name+' · '+f.size.toLocaleString()+' B';status('파일 구조 분석 완료.','good');
+ }catch(err){status('분석 실패: '+err.message,'bad');$('archiveInfo').textContent='읽기 실패';$('exportViv').disabled=true;$('extract').disabled=true}
+});
+$('blockSelect').addEventListener('change',e=>{state.active=Number(e.target.value);renderBlock()});
+$('restore').onclick=()=>{const b=state.blocks[state.active];for(let i=0;i<55;i++)state.edited[b.start+i]=state.lines[b.start+i];renderBlock();validateAct()};
+$('extract').onclick=()=>{if(state.actBytes)saveBlob(state.actBytes,'Dunk.act')};
+$('saveAct').onclick=()=>{if(!$('saveAct').disabled)saveBlob(buildAct(),'Dunk_SD_edited.act')};
+$('exportViv').onclick=()=>{try{const out=repackAiact(buildAct());saveBlob(out,'aiact_SD_dunk_edited.viv');status('VIV 재패킹 및 다른 내부 항목 보존 검사 통과. 인게임 검증은 별도야.','good')}catch(e){status('재패킹 실패: '+e.message,'bad')}};
+</script></main></body></html>
