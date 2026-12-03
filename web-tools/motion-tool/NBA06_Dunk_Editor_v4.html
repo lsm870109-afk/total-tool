@@ -83,11 +83,11 @@ function renderBlock(){
  const matrix=document.createElement('div');matrix.className='matrix';
  for(let j=0;j<24;j++){const line=valAt(28+j).trim().toLowerCase();const lab=document.createElement('label');const cb=document.createElement('input');cb.type='checkbox';cb.checked=line==='x';cb.dataset.offset=28+j;cb.addEventListener('change',()=>{state.edited[b.start+28+j]=cb.checked?'x':'-';validateAct()});lab.append(cb,document.createTextNode(' '+j));matrix.append(lab)}
  host.append(matrix);
- const f=document.createElement('p');f.className='muted';f.textContent='블록 종료 확인: 행 +52 = '+JSON.stringify(valAt(50))+' · 원본의 나머지 +53~+56행은 그대로 보존돼.';host.append(f);
- if(!b.complete){const warn=document.createElement('p');warn.className='note';warn.textContent='55행 경계가 다음 DNK 시작행과 겹치거나 파일 끝을 넘어. 이 블록은 편집을 적용하지 않는 게 안전해.';host.append(warn);host.querySelectorAll('input').forEach(x=>x.disabled=true)}
+ const f=document.createElement('p');f.className='muted';f.textContent='블록 종료 확인: 행 +52 = '+JSON.stringify(valAt(52))+' · 원본의 나머지 +53~+56행은 그대로 보존돼.';host.append(f);
+ if(!b.complete){const warn=document.createElement('p');warn.className='note';warn.textContent='57행 경계가 다음 DNK 시작행과 겹치거나 파일 끝을 넘어. 이 블록은 편집을 적용하지 않는 게 안전해.';host.append(warn);host.querySelectorAll('input').forEach(x=>x.disabled=true)}
 }
 function validateAct(){
- let issues=[];state.blocks.forEach((b,i)=>{if(!b.complete)issues.push('블록 '+(i+1)+'의 55행 경계가 유효하지 않음');if(state.edited[b.start+52]?.trim()!=='F')issues.push('블록 '+(i+1)+'의 +50 종료 구분자가 F가 아님')});
+ let issues=[];state.blocks.forEach((b,i)=>{if(!b.complete)issues.push('블록 '+(i+1)+'의 57행 경계가 유효하지 않음');if(state.edited[b.start+52]?.trim()!=='F')issues.push('블록 '+(i+1)+'의 +52 종료 구분자가 F가 아님')});
  const lineCount=state.edited.length===state.lines.length;const text=state.edited.join(state.newline);const bytes=te.encode(text);
  $('validation').textContent='DNK 블록 '+state.blocks.length+'개 · 원본 행 수 '+state.lines.length+' / 수정 행 수 '+state.edited.length+' · 출력 크기 '+bytes.length+' B · '+(issues.length?issues.join(' / '):'행 수와 +50 종료 구분자 검사 통과');
  $('validation').className=issues.length||!lineCount?'note':'note good';
