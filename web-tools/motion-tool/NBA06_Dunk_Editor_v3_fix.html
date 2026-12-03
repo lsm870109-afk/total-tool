@@ -132,6 +132,17 @@
   <div id="status"></div>
 </div>
 
+
+<div class="card" id="vivPanel">
+<h2>5. VIV 내부 파일 교체 및 다시 묶기 (리패키징)</h2>
+<div class="desc"><b>사용 방법</b><br>① 원본 aiact.viv를 엽니다. ② 교체할 내부 파일을 선택합니다. ③ 새 파일을 고릅니다. ④ <b>VIV 다시 묶어 저장</b>을 누릅니다.<br>새 파일 크기가 달라도 내부 파일 위치와 크기를 다시 계산합니다. 원본은 덮어쓰지 않습니다.</div>
+<div class="row"><label>VIV 내부 파일 <select id="vivTarget" disabled><option>먼저 VIV 파일을 열어주세요</option></select></label></div>
+<div class="row"><label>교체할 새 파일 <input type="file" id="vivReplacement"></label></div>
+<div class="row"><button type="button" class="btn-sub" id="vivRepack" disabled>VIV 다시 묶어 저장</button><button type="button" class="btn-sub" id="vivExtract" disabled>선택 파일 추출</button></div>
+<div id="vivStatus" style="font-size:13px;color:#334155">원본 VIV를 열면 내부 파일 목록이 표시됩니다.</div>
+<div style="max-height:260px;overflow:auto;margin-top:10px;border:1px solid #ddd"><table id="vivTable" style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr><th>내부 파일명</th><th>원본 크기</th><th>교체 크기</th><th>상태</th></tr></thead><tbody><tr><td colspan="4">아직 불러온 VIV가 없습니다.</td></tr></tbody></table></div>
+</div>
+
 <script>
 window.addEventListener('DOMContentLoaded', function() {
   let isVivMode = false;
