@@ -1,0 +1,247 @@
+html
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<title>NBA Live 06 SD 캐릭터 DRIB 공 진폭·오프셋 보정 도구 (저장 수정본)</title>
+<style>
+  body { font-family: 'Malgun Gothic', sans-serif; max-width: 840px; margin: 30px auto; padding: 20px; line-height: 1.6; color: #222; background: #f9fafb; }
+  .card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 22px; margin-bottom: 20px; box-shadow: 0 2px 5px rgba(0,0,0,0.04); }
+  h1 { font-size: 22px; margin-top: 0; border-bottom: 2px solid #ea580c; padding-bottom: 10px; }
+  h2 { font-size: 17px; margin-top: 0; color: #c2410c; }
+  .desc { font-size: 13.5px; color: #555; background: #fff7ed; border: 1px solid #fed7aa; padding: 12px; border-radius: 6px; margin-bottom: 15px; }
+  .row { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px dashed #eee; }
+  .row label { font-weight: bold; font-size: 14px; max-width: 72%; }
+  .row span { font-size: 12.5px; color: #555; display: block; font-weight: normal; margin-top: 3px; }
+  .recommend { color: #c2410c; font-weight: bold; }
+  input[type="number"], input[type="text"] { width: 110px; padding: 6px 8px; border: 1px solid #bbb; border-radius: 4px; font-size: 14px; text-align: right; }
+  button { background: #ea580c; color: #fff; border: none; padding: 12px 20px; font-size: 15px; font-weight: bold; border-radius: 6px; cursor: pointer; width: 100%; }
+  button:hover { background: #c2410c; }
+  button:disabled { background: #94a3b8; cursor: not-allowed; }
+  .btn-sub { background: #475569; width: auto; padding: 7px 14px; font-size: 13px; margin-right: 6px; }
+  .btn-sub:hover { background: #334155; }
+  .preview-wrap { display: flex; gap: 16px; flex-wrap: wrap; justify-content: center; margin-top: 12px; }
+  .canvas-box { border: 1px solid #cbd5e1; border-radius: 6px; background: #fff; padding: 10px; text-align: center; }
+  .canvas-title { font-size: 13px; font-weight: bold; margin-bottom: 6px; color: #334155; }
+  canvas { display: block; background: #fdfdfd; border: 1px solid #e2e8f0; }
+  #status { margin-top: 12px; font-size: 14px; font-weight: bold; color: #059669; white-space: pre-line; }
+  #manualDownloadBox { margin-top: 10px; display: none; padding: 10px; background: #ecfdf5; border: 1px solid #6ee7b7; border-radius: 6px; text-align: center; }
+</style>
+</head>
+<body>
+
+<div class="card">
+  <h1>NBA Live 06 SD 캐릭터 DRIB 공 진폭·오프셋 보정 도구</h1>
+  <div class="desc">
+    • <strong>원리:</strong> 코트 바닥 접지 높이(약 0.4ft)를 고정한 상태에서, 공이 튀어 오르는 <strong>진폭(Scale)을 압축</strong>하여 손바닥 위치에서 정확히 반발하도록 만듭니다.<br>
+    • 대용량 <code>xanims.viv</code> 파일 저장 시 브라우저 차단을 우회하도록 <strong>직접 파일 저장 창 및 수동 다운로드 링크</strong>를 모두 지원합니다.
+  </div>
+
+  <h2>1. 파일 열기 (`xanims.viv` 또는 개별 모션 파일)</h2>
+  <input type="file" id="fileInput" accept=".viv,.dat,.bin,.anm">
+  <div id="fileInfo" style="margin-top:8px; font-size:13px; color:#444;">게임 폴더의 <strong>xanims.viv</strong> 파일을 선택하세요.</div>
+</div>
+
+<div class="card">
+  <h2>2. DRIB 공 트랙(Z축) 진폭 및 오프셋 계산 수치 (초기값 = 순정 기준)</h2>
+
+  <div class="row">
+    <label>
+      바닥 기준 접지 높이 (기본 순정: 0.40 ft)
+      <span>
+        공이 코트 바닥에 닿았을 때 공 중심의 최저 높이(반지름)입니다.<br>
+        <span class="recommend">▶ 권장 유지값: 0.38 ~ 0.42</span>
+      </span>
+    </label>
+    <input type="number" id="valFloor" step="0.02" value="0.40">
+  </div>
+
+  <div class="row">
+    <label>
+      바운스 진폭 배율 / Scale (기본 순정: 1.00 배)
+      <span>
+        1.00보다 낮추면 공이 튀어 오르는 최고 높이만 줄어듭니다.<br>
+        <span class="recommend">▶ SD 캐릭터 권장 수정값: 0.50 ~ 0.65</span>
+      </span>
+    </label>
+    <input type="number" id="valScale" step="0.05" value="1.00">
+  </div>
+
+  <div class="row">
+    <label>
+      상하 미세 오프셋 / Offset (기본 순정: 0.00 ft)
+      <span>
+        진폭을 줄인 뒤에도 공이 손보다 살짝 높거나 낮을 때 전체 높이를 미세 이동합니다.<br>
+        <span class="recommend">▶ 권장 수정값: -0.15 ~ +0.10</span>
+      </span>
+    </label>
+    <input type="number" id="valOffset" step="0.05" value="0.00">
+  </div>
+
+  <div class="row" style="border-bottom:none;">
+    <label>
+      적용할 모션 키워드 필터
+      <span>
+        <code>xanims.viv</code> 내부 파일명 중 아래 키워드가 포함된 모션에만 보정을 적용합니다.<br>
+        <span class="recommend">▶ 기본값: DRIB (비워두면 전체 적용)</span>
+      </span>
+    </label>
+    <input type="text" id="filterKeyword" value="DRIB" style="width:140px; text-align:left;">
+  </div>
+</div>
+
+<div class="card">
+  <h2>3. 드리블 손 높이 vs 공 바운스 궤적 미리보기 (졸라맨)</h2>
+  <div style="margin-bottom: 10px; display:flex; align-items:center; gap:10px;">
+    <button type="button" class="btn-sub" id="btnPlay">▶ 드리블 재생 / 정지</button>
+    <span style="font-size:13px;">SD 손 높이 기준선(파란 점선): <strong>1.75 ft</strong></span>
+    <input type="range" id="animSlider" min="0" max="100" value="50" style="flex:1;">
+  </div>
+
+  <div class="preview-wrap">
+    <div class="canvas-box">
+      <div class="canvas-title">순정 바운스 (Scale 1.00 → 손을 뚫고 올라감)</div>
+      <canvas id="cvOrig" width="360" height="240"></canvas>
+    </div>
+    <div class="canvas-box">
+      <div class="canvas-title">현재 입력값 적용 후 (진폭 압축 + 바닥 고정)</div>
+      <canvas id="cvMod" width="360" height="240"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <h2>4. 수정본 저장</h2>
+  <button type="button" id="btnProcess" disabled>수정본 VIV 저장 (xanims_drib_fixed.viv)</button>
+  <div id="status"></div>
+  <div id="manualDownloadBox"></div>
+</div>
+
+<script>
+window.addEventListener('DOMContentLoaded', function() {
+  let vivMagic = "BIGF";
+  let vivEntries = [];
+  let isVivLoaded = false;
+  let lastBlobUrl = null;
+
+  const cvOrig = document.getElementById('cvOrig');
+  const cvMod = document.getElementById('cvMod');
+  let phase = 0.5;
+  let isPlaying = false;
+  let timer = null;
+
+  function drawDribble(canvas, floorFt, scaleVal, offsetVal, isModified) {
+    if (!canvas || !canvas.getContext) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const groundY = 205, pxPerFt = 45, charX = 110, ballX = 165;
+
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(20, groundY); ctx.lineTo(w - 20, groundY); ctx.stroke();
+
+    const hipY = groundY - 1.35 * pxPerFt;
+    const shoulderY = hipY - 0.85 * pxPerFt;
+    const handY = groundY - 1.75 * pxPerFt;
+
+    ctx.strokeStyle = '#1e293b'; ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(charX, hipY); ctx.lineTo(charX - 10, groundY);
+    ctx.moveTo(charX, hipY); ctx.lineTo(charX + 10, groundY);
+    ctx.stroke();
+
+    ctx.beginPath(); ctx.moveTo(charX, hipY); ctx.lineTo(charX, shoulderY); ctx.stroke();
+
+    ctx.fillStyle = '#fde047';
+    ctx.beginPath(); ctx.arc(charX, shoulderY - 14, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.beginPath();
+    ctx.moveTo(charX, shoulderY + 4);
+    ctx.lineTo(charX + 26, shoulderY + 14);
+    ctx.lineTo(ballX, handY);
+    ctx.stroke();
+
+    ctx.save();
+    ctx.setLineDash([4, 4]); ctx.strokeStyle = '#2563eb'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(ballX - 25, handY); ctx.lineTo(w - 25, handY); ctx.stroke();
+    ctx.fillStyle = '#2563eb'; ctx.font = '11px sans-serif';
+    ctx.fillText('SD 손바닥 높이 (1.75ft)', w - 135, handY - 5);
+    ctx.restore();
+
+    const bounceFactor = Math.abs(Math.sin(phase * Math.PI));
+    const rawZ = 0.40 + (3.10 - 0.40) * bounceFactor;
+    const curZ = isModified ? (floorFt + (rawZ - floorFt) * scaleVal + offsetVal) : rawZ;
+    const maxPredictedZ = isModified ? (floorFt + (3.10 - floorFt) * scaleVal + offsetVal) : 3.10;
+
+    const ballY = groundY - curZ * pxPerFt;
+    const peakY = groundY - maxPredictedZ * pxPerFt;
+
+    ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 1;
+    ctx.beginPath();
+    ctx.moveTo(ballX + 28, groundY - floorFt * pxPerFt);
+    ctx.lineTo(ballX + 28, peakY);
+    ctx.stroke();
+
+    ctx.fillStyle = '#f97316'; ctx.strokeStyle = '#7c2d12'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(ballX, ballY, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+
+    ctx.font = 'bold 12px sans-serif';
+    if (!isModified) {
+      ctx.fillStyle = '#dc2626';
+      ctx.fillText('최고점 3.10ft → 손을 1.35ft 초과해 뚫고 올라감', 20, 22);
+    } else {
+      const diff = Math.abs(maxPredictedZ - 1.75);
+      if (maxPredictedZ - offsetVal < 0.30) {
+        ctx.fillStyle = '#dc2626';
+        ctx.fillText('주의: 바닥 기준이 너무 낮아 공이 코트를 파고듭니다', 20, 22);
+      } else if (diff <= 0.25) {
+        ctx.fillStyle = '#16a34a';
+        ctx.fillText('완벽! 최고점 ' + maxPredictedZ.toFixed(2) + 'ft (손바닥 높이와 일치)', 20, 22);
+      } else if (maxPredictedZ > 1.75) {
+        ctx.fillStyle = '#d97706';
+        ctx.fillText('최고점 ' + maxPredictedZ.toFixed(2) + 'ft → 진폭(Scale)을 더 줄이세요', 20, 22);
+      } else {
+        ctx.fillStyle = '#d97706';
+        ctx.fillText('최고점 ' + maxPredictedZ.toFixed(2) + 'ft → 공이 손보다 낮게 튑니다', 20, 22);
+      }
+    }
+  }
+
+  function updateAll() {
+    const f = parseFloat(document.getElementById('valFloor').value);
+    const s = parseFloat(document.getElementById('valScale').value);
+    const o = parseFloat(document.getElementById('valOffset').value);
+    drawDribble(cvOrig, 0.40, 1.00, 0.00, false);
+    drawDribble(cvMod, isNaN(f) ? 0.40 : f, isNaN(s) ? 1.00 : s, isNaN(o) ? 0.00 : o, true);
+  }
+
+  updateAll();
+
+  ['valFloor', 'valScale', 'valOffset'].forEach(function(id) {
+    document.getElementById(id).addEventListener('input', updateAll);
+  });
+
+  document.getElementById('animSlider').addEventListener('input', function(e) {
+    phase = parseInt(e.target.value, 10) / 100;
+    updateAll();
+  });
+
+  document.getElementById('btnPlay').addEventListener('click', function() {
+    if (isPlaying) {
+      clearInterval(timer);
+      isPlaying = false;
+    } else {
+      isPlaying = true;
+      timer = setInterval(function() {
+        phase += 0.025;
+        if (phase > 1) phase = 0;
+        document.getElementById('animSlider').value = Math.round(phase * 100);
+        updateAll();
+      }, 30);
+    }
+  });
+
+  function parseViv(arrayBuffer) {
+    const view = new DataView(arrayBuffer);
+    const bytes = new Uint8Array(arrayBuffer);
