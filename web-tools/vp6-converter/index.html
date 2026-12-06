@@ -33,7 +33,7 @@ a{color:#f1bd63}.footer{color:var(--muted);font-size:12px;text-align:center;marg
 <div class="field"><label for="audio">오디오 처리</label><select id="audio"><option value="keep" selected>오디오 포함 시도 (PCM 중간 변환)</option><option value="none">영상만 출력</option></select></div>
 <div class="field"><label for="name">저장 파일명</label><input id="name" value="intro_converted.vp6" maxlength="80"></div>
 </div>
-<div class="note">이 도구는 브라우저만으로 인코딩하지 않아. 같은 PC에서 로컬 변환 서버와 FFmpeg, NihAV 인코더를 실행해야 해. 파일은 외부 서버로 전송되지 않아.</div>
+<div class="note">최초 1회 setup.bat으로 Python·FFmpeg·NihAV 준비를 마친 뒤 run.bat을 실행해. 변환은 PC 안에서 처리되고 영상 파일은 외부 서버로 전송되지 않아.</div>
 <button id="convert">EA VP6 변환 시작</button>
 <div id="status" class="status">서버 연결을 확인하는 중...</div>
 </section>
