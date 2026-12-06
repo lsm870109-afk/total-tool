@@ -17,6 +17,18 @@
 2. FFmpeg 및 FFprobe를 설치하고 PATH에 등록
 3. NihAV의 `nihav-encoder` 실행 파일
 
+### NihAV 인코더 준비
+
+NihAV 개발자는 안전 문제를 이유로 실행 바이너리를 직접 배포하지 않고 소스 빌드를 안내하고 있어.
+
+1. [Rust 설치](https://www.rust-lang.org/tools/install) 후 터미널에서 `rustc --version`을 확인한다. 1.69 이상이어야 한다.
+2. [NihAV 소스 번들](https://nihav.org/nihav.gitbundle)과 [nihav-encoder 소스 번들](https://nihav.org/nihav-encoder.gitbundle)을 내려받는다.
+3. Git이 설치된 터미널에서 각 번들을 Git 저장소로 준비한다. 공식 안내의 저장소 배치 및 Cargo 경로 조건을 따른다.
+4. `nihav-encoder` 소스 디렉터리에서 `cargo build --release`를 실행한다.
+5. 빌드 결과 `nihav-encoder.exe`를 이 도구의 `tools` 폴더에 복사한다.
+
+공식 빌드 안내: https://nihav.org/vp6enc.html
+
 NihAV 개발자의 공개 EA 출력 예시는 아래와 같다.
 
 ```sh
