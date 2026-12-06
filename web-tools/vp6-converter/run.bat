@@ -3,10 +3,22 @@ chcp 65001 >nul
 cd /d "%~dp0"
 where python >nul 2>nul
 if errorlevel 1 (
-  echo Python 3가 설치되어 있지 않습니다.
-  echo https://www.python.org/downloads/ 에서 Python 3.10 이상을 설치하세요.
+  echo Python 3.10 or later is required. Install it from https://www.python.org/downloads/
   pause
   exit /b 1
 )
+if not exist "tools\nihav-encoder.exe" (
+  echo NihAV encoder is missing. Run setup.bat first.
+  pause
+  exit /b 1
+)
+if not exist "tools\ffmpeg\bin\ffmpeg.exe" (
+  echo FFmpeg is missing. Run setup.bat first.
+  pause
+  exit /b 1
+)
+set "FFMPEG=%CD%\tools\ffmpeg\bin\ffmpeg.exe"
+set "FFPROBE=%CD%\tools\ffmpeg\bin\ffprobe.exe"
+set "NIHAV_ENCODER=%CD%\tools\nihav-encoder.exe"
 python server.py
 pause
