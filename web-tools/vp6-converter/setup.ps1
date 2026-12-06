@@ -17,9 +17,16 @@ function Find-Git {
 }
 try {
   Say "NBA06 EA VP6 Converter setup"
+  Say "0/5 Python"
+  if (!(Get-Command py.exe -ErrorAction SilentlyContinue) -and !(Get-Command python.exe -ErrorAction SilentlyContinue)) {
+    if (!(Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw "Install Python 3.10+ from https://www.python.org/downloads/ and rerun setup.bat." }
+    & winget install --id Python.Python.3.12 -e --source winget --accept-package-agreements --accept-source-agreements
+    if ($LASTEXITCODE -ne 0) { throw "Python installation failed." }
+  }
+  if (!(Get-Command py.exe -ErrorAction SilentlyContinue) -and !(Get-Command python.exe -ErrorAction SilentlyContinue)) { throw "Python was not detected. Restart Windows and rerun setup.bat." }
   if ($env:PROCESSOR_ARCHITECTURE -ne "AMD64" -and $env:PROCESSOR_ARCHITEW6432 -ne "AMD64") { throw "64-bit Windows is required." }
 
-  Say "1/4 FFmpeg"
+  Say "1/5 FFmpeg"
   $ffmpegExe = Join-Path $FfmpegBin "ffmpeg.exe"
   $ffprobeExe = Join-Path $FfmpegBin "ffprobe.exe"
   if (!(Test-Path $ffmpegExe) -or !(Test-Path $ffprobeExe)) {
@@ -38,7 +45,7 @@ try {
   & $ffmpegExe -version | Select-Object -First 1
   if ($LASTEXITCODE -ne 0) { throw "FFmpeg verification failed." }
 
-  Say "2/4 Git"
+  Say "2/5 Git"
   $git = Find-Git
   if (!$git) {
     if (!(Get-Command winget.exe -ErrorAction SilentlyContinue)) { throw "Install Git for Windows from https://git-scm.com/download/win and rerun setup.bat." }
@@ -48,7 +55,7 @@ try {
   }
   if (!$git) { throw "Git was not detected. Rerun setup.bat after installing Git." }
 
-  Say "3/4 Rust and C++ Build Tools"
+  Say "3/5 Rust and C++ Build Tools"
   $cargo = Join-Path $env:USERPROFILE ".cargo\bin\cargo.exe"
   if (!(Test-Path $cargo)) {
     $rustup = Join-Path $Cache "rustup-init.exe"
@@ -75,7 +82,7 @@ try {
   $devCmd = Join-Path $vsPath "Common7\Tools\VsDevCmd.bat"
   if (!(Test-Path $devCmd)) { throw "Visual Studio developer command file not found." }
 
-  Say "4/4 NihAV source and build"
+  Say "4/5 NihAV source and build"
   $nihavBundle = Join-Path $Cache "nihav.gitbundle"
   $encoderBundle = Join-Path $Cache "nihav-encoder.gitbundle"
   Download "https://nihav.org/nihav.gitbundle" $nihavBundle
