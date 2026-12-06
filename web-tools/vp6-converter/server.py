@@ -11,8 +11,9 @@ from urllib.parse import urlparse
 ROOT = Path(__file__).resolve().parent
 HOST, PORT = "127.0.0.1", 8765
 MAX_UPLOAD = 2 * 1024 * 1024 * 1024
-FFMPEG = os.environ.get("FFMPEG", "ffmpeg")
-FFPROBE = os.environ.get("FFPROBE", "ffprobe")
+LOCAL_FFMPEG = ROOT / "tools" / "ffmpeg" / "bin"
+FFMPEG = os.environ.get("FFMPEG", str(LOCAL_FFMPEG / "ffmpeg.exe") if (LOCAL_FFMPEG / "ffmpeg.exe").is_file() else "ffmpeg")
+FFPROBE = os.environ.get("FFPROBE", str(LOCAL_FFMPEG / "ffprobe.exe") if (LOCAL_FFMPEG / "ffprobe.exe").is_file() else "ffprobe")
 NIHAV = os.environ.get("NIHAV_ENCODER", str(ROOT / "tools" / "nihav-encoder.exe"))
 
 def run(cmd, timeout=7200):
@@ -58,7 +59,7 @@ def multipart(body, content_type):
     return fields, upload
 
 class Handler(BaseHTTPRequestHandler):
-    server_version = "NBA06VP6Local/1.0"
+    server_version = "NBA06VP6Local/1.1"
     def log_message(self, *_): pass
     def send_json(self, code, obj):
         data = json.dumps(obj, ensure_ascii=False).encode()
@@ -89,12 +90,12 @@ class Handler(BaseHTTPRequestHandler):
             if fps not in (15.0, 24.0, 25.0, 29.97, 30.0): return self.send_json(400, {"error":"지원하지 않는 프레임레이트야."})
             version = fields.get("version", "vp61")
             if version not in ("vp60", "vp61", "vp62"): return self.send_json(400, {"error":"VP6 버전 값이 잘못됐어."})
-            quant = int(fields.get("quant", "24"))
+            quant = int(fields.get("quant", "40"))
             if not 0 <= quant <= 63: return self.send_json(400, {"error":"양자화 값은 0~63이어야 해."})
             audio = fields.get("audio", "keep")
             if audio not in ("keep", "none"): return self.send_json(400, {"error":"오디오 설정이 잘못됐어."})
             missing = tool_status()
-            if missing: return self.send_json(503, {"error":"변환 도구 준비가 안 됐어.", "detail":"\n".join(missing)+"\nREADME.md의 설치 절차를 확인해 줘."})
+            if missing: return self.send_json(503, {"error":"변환 도구 준비가 안 됐어.", "detail":"\n".join(missing)+"\nsetup.bat을 실행해 줘."})
             with tempfile.TemporaryDirectory(prefix="nba06_vp6_") as td:
                 td = Path(td); src = td / "source_input"; avi = td / "prepared.avi"; out = td / "converted.vp6"
                 src.write_bytes(payload)
@@ -115,7 +116,7 @@ class Handler(BaseHTTPRequestHandler):
                 run(cmd, timeout=7200)
                 # NihAV's published EA muxer recipe uses this timebase at 30 fps.
                 # Scale the denominator to retain the selected output frame rate.
-                den = round(983019 * 30.0 / fps)
+                den = round(983019 * fps / 30.0)
                 timebase = f"32767/{den}"
                 enc = f"timebase={timebase},encoder=vp6,version={version},quant={quant}"
                 nihav_cmd = [NIHAV, "--input", str(avi), "--output", str(out),
