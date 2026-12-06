@@ -1,9 +1,15 @@
 @echo off
 chcp 65001 >nul
 cd /d "%~dp0"
+where py >nul 2>nul
+if not errorlevel 1 (
+  py -3 server.py
+  pause
+  exit /b
+)
 where python >nul 2>nul
 if errorlevel 1 (
-  echo Python 3.10 or later is required. Install it from https://www.python.org/downloads/
+  echo Python 3.10 or later is required. Run setup.bat or install it from https://www.python.org/downloads/
   pause
   exit /b 1
 )
