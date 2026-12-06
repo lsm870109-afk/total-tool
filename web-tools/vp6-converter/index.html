@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NBA Live 06 EA VP6 변환기</title>
+<style>
+:root{color-scheme:dark;--bg:#10151d;--panel:#1a2430;--line:#344354;--muted:#9eacba;--accent:#e7a83e;--good:#73c99a;--bad:#ef8585}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(145deg,#10151d,#172333);color:#edf2f7;font:15px/1.55 system-ui,"Malgun Gothic",sans-serif}
+main{max-width:900px;margin:32px auto;padding:0 18px}.hero{margin-bottom:22px}.eyebrow{color:var(--accent);font-weight:700;letter-spacing:.12em;font-size:12px}
+h1{font-size:clamp(25px,5vw,38px);margin:7px 0}.sub{color:var(--muted);margin:0}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px;margin:16px 0;box-shadow:0 12px 34px #0003}
+h2{font-size:18px;margin:0 0 15px}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.field{display:flex;flex-direction:column;gap:7px}.wide{grid-column:1/-1}label{font-weight:650}
+input,select{width:100%;background:#101923;color:#f5f7fa;border:1px solid #405164;border-radius:9px;padding:11px;font:inherit}
+input[type=file]{padding:13px}input[type=range]{padding:0;accent-color:var(--accent)}
+.hint,.muted{font-size:13px;color:var(--muted)}.value{color:var(--accent);font-weight:700}
+button{border:0;border-radius:10px;background:var(--accent);color:#20170a;font-weight:800;font-size:16px;padding:14px 22px;cursor:pointer;width:100%;margin-top:18px}
+button:disabled{opacity:.45;cursor:wait}.status{white-space:pre-wrap;background:#0e151d;border:1px solid var(--line);border-radius:10px;padding:14px;min-height:54px;margin-top:14px}
+.status.good{border-color:#397b59;color:#b8f0ce}.status.bad{border-color:#874b4b;color:#ffc2c2}
+.note{border-left:3px solid var(--accent);padding:9px 13px;background:#202b37;color:#cbd5df;font-size:13px;margin-top:15px}
+a{color:#f1bd63}.footer{color:var(--muted);font-size:12px;text-align:center;margin:26px 0}
+@media(max-width:650px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:17px}}
+</style></head>
+<body><main>
+<header class="hero"><div class="eyebrow">NBA LIVE 06 MODDING TOOL</div><h1>EA VP6 변환기</h1><p class="sub">일반 MP4·AVI 등을 NBA Live 06용 EA .vp6 컨테이너로 변환하는 로컬 PC 도구</p></header>
+<section class="panel">
+<h2>1. 원본 영상</h2>
+<div class="grid">
+<div class="field wide"><label for="file">영상 파일</label><input id="file" type="file" accept="video/*,.avi,.mov,.mp4,.mkv,.webm,.mpeg,.mpg"><div class="hint">PC에서 파일을 선택해. 대용량 영상은 변환 시간이 길 수 있어.</div></div>
+<div class="field"><label for="fps">출력 프레임레이트</label><select id="fps"><option value="30" selected>30 fps (기본 권장)</option><option value="29.97">29.97 fps</option><option value="25">25 fps</option><option value="24">24 fps</option><option value="15">15 fps</option></select></div>
+<div class="field"><label for="version">VP6 비트스트림</label><select id="version"><option value="vp61" selected>VP6.1 (EA 출력 가이드 기준)</option><option value="vp60">VP6.0</option><option value="vp62">VP6.2</option></select></div>
+<div class="field"><label for="quant">품질 / 양자화 <span class="value" id="qval">24</span></label><input id="quant" type="range" min="0" max="63" value="24"><div class="hint">낮을수록 화질 우선, 높을수록 파일 크기 절약. 우선 18~30부터 테스트해 봐.</div></div>
+<div class="field"><label for="audio">오디오 처리</label><select id="audio"><option value="keep" selected>오디오 포함 시도 (PCM 중간 변환)</option><option value="none">영상만 출력</option></select></div>
+<div class="field"><label for="name">저장 파일명</label><input id="name" value="intro_converted.vp6" maxlength="80"></div>
+</div>
+<div class="note">이 도구는 브라우저만으로 인코딩하지 않아. 같은 PC에서 로컬 변환 서버와 FFmpeg, NihAV 인코더를 실행해야 해. 파일은 외부 서버로 전송되지 않아.</div>
+<button id="convert">EA VP6 변환 시작</button>
+<div id="status" class="status">서버 연결을 확인하는 중...</div>
+</section>
+<section class="panel"><h2>2. 사용 전 확인</h2>
+<ul class="muted">
+<li>출력 영상 크기는 VP6 조건에 맞게 가로·세로 16의 배수로 패딩돼. 원본 비율은 유지해.</li>
+<li>오디오 포함은 입력 오디오를 PCM으로 준비해 EA 컨테이너에 전달하는 방식이야. NihAV EA muxer의 실제 오디오 호환성은 입력 형식에 따라 달라질 수 있어. 실패하면 오류를 보여주고 영상 전용 변환을 선택할 수 있어.</li>
+<li>출력 파일의 EA 컨테이너 헤더를 검사하지만, 게임에서 재생되는지는 NBA Live 06에서 직접 확인해야 해.</li>
+</ul></section>
+<p class="footer">NBA06 VP6 Converter · Experimental EA container output · Local processing</p>
+</main>
+<script>
+const $=id=>document.getElementById(id),status=$('status'),btn=$('convert');
+$('quant').addEventListener('input',()=> $('qval').textContent=$('quant').value);
+async function health(){try{const r=await fetch('/api/health');const j=await r.json();status.textContent=j.ready?'서버 준비 완료 · FFmpeg / NihAV 확인됨':('서버는 실행 중이지만 준비가 필요해.\n'+(j.missing||[]).join('\n'));status.className='status '+(j.ready?'good':'bad')}catch(e){status.textContent='로컬 변환 서버에 연결할 수 없어. run.bat을 실행한 뒤 이 페이지를 새로고침해 줘.';status.className='status bad'}}
+$('convert').addEventListener('click',async()=>{
+ const f=$('file').files[0];if(!f){alert('먼저 영상 파일을 선택해 줘.');return}
+ let name=$('name').value.trim()||'converted.vp6';if(!name.toLowerCase().endsWith('.vp6'))name+='.vp6';
+ const fd=new FormData();fd.append('video',f);fd.append('fps',$('fps').value);fd.append('version',$('version').value);fd.append('quant',$('quant').value);fd.append('audio',$('audio').value);fd.append('filename',name);
+ btn.disabled=true;status.className='status';status.textContent='변환 준비 중... 영상 길이와 크기에 따라 시간이 걸릴 수 있어.';
+ try{
+  const r=await fetch('/api/convert',{method:'POST',body:fd});const ct=r.headers.get('content-type')||'';
+  if(!r.ok||!ct.includes('application/octet-stream')){let msg='변환에 실패했어.';try{const j=await r.json();msg=j.error||msg;if(j.detail)msg+='\n\n'+j.detail}catch{}throw new Error(msg)}
+  const blob=await r.blob(),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+  status.className='status good';status.textContent='변환 완료! 파일 다운로드가 시작됐어.\n크기: '+(blob.size/1024/1024).toFixed(2)+' MB\n게임에서 재생 여부와 싱크를 확인해 줘.';
+ }catch(e){status.className='status bad';status.textContent=e.message}
+ finally{btn.disabled=false}
+});
+health();
+</script></body></html>

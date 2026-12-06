@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+/tools/
+*.vp6
+*.avi
+*.mp4
+*.mkv
+*.mov
