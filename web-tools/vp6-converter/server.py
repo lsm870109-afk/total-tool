@@ -39,7 +39,7 @@ def tool_status():
 
 def probe(path):
     p = run([FFPROBE, "-v", "error", "-show_entries",
-             "format=duration:stream=codec_type,width,height,r_frame_rate,sample_rate,channels",
+             "format=duration:stream=codec_type,width,height,r_frame_rate,avg_frame_rate,duration,nb_frames,sample_rate,channels",
              "-of", "json", str(path)], timeout=120)
     try: return json.loads(p.stdout)
     except json.JSONDecodeError: raise RuntimeError("입력 영상 정보를 읽지 못했어.")
@@ -131,11 +131,21 @@ class Handler(BaseHTTPRequestHandler):
                     cmd += ["-map", "0:a:0"]
                     # Align embedded source audio to the video duration without changing its pitch.
                     # This is PCM-path duration matching, not the separately validated EA ADPCM DAT packet workflow.
-                    duration = meta.get("format", {}).get("duration")
+                    duration = video.get("duration")
+                    if not duration:
+                        try:
+                            frame_count = float(video.get("nb_frames", 0))
+                            rate = video.get("avg_frame_rate") or video.get("r_frame_rate") or ""
+                            num, den_rate = rate.split("/", 1)
+                            rate_value = float(num) / float(den_rate)
+                            if frame_count > 0 and rate_value > 0:
+                                duration = frame_count / rate_value
+                        except (TypeError, ValueError, ZeroDivisionError):
+                            duration = None
                     if sync_audio and duration:
                         try:
                             duration = float(duration)
-                            if duration > 0:
+                            if 0 < duration < 86400:
                                 cmd += ["-af", f"apad,atrim=duration={duration:.6f}"]
                         except (TypeError, ValueError):
                             pass
