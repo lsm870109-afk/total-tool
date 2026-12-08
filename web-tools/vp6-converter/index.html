@@ -28,7 +28,7 @@ a{color:#f1bd63}.footer{color:var(--muted);font-size:12px;text-align:center;marg
 <div class="grid">
 <div class="field wide"><label for="file">영상 파일</label><input id="file" type="file" accept="video/*,.avi,.mov,.mp4,.mkv,.webm,.mpeg,.mpg"><div class="hint">PC에서 파일을 선택해. 대용량 영상은 변환 시간이 길 수 있어.</div></div>
 <div class="field"><label for="fps">출력 프레임레이트</label><select id="fps"><option value="30" selected>30 fps (기본 권장)</option><option value="29.97">29.97 fps</option><option value="25">25 fps</option><option value="24">24 fps</option><option value="15">15 fps</option></select></div>
-<div class="field"><label for="version">VP6 비트스트림</label><select id="version"><option value="vp61" selected>VP6.1 (EA 출력 가이드 기준)</option><option value="vp60">VP6.0</option><option value="vp62">VP6.2</option></select></div>
+<div class="field"><label for="version">VP6 비트스트림</label><select id="version"><option value="vp60" selected>VP6.0 (기존 EA 변환기 호환 기준)</option><option value="vp61">VP6.1</option><option value="vp62">VP6.2</option></select></div>
 <div class="field"><label for="quant">품질 / 양자화 <span class="value" id="qval">40</span></label><input id="quant" type="range" min="0" max="63" value="40"><div class="hint">NihAV 안내 기준 숫자가 클수록 품질 우선이야. 35~55 범위에서 비교해 봐. 파일 크기와 결과 화질은 영상에 따라 달라져.</div></div>
 <div class="field"><label for="audio">오디오 처리</label><select id="audio"><option value="keep" selected>오디오 포함 시도 (PCM 중간 변환)</option><option value="none">영상만 출력</option></select></div>
 <div class="field"><label for="name">저장 파일명</label><input id="name" value="intro_converted.vp6" maxlength="80"></div>
