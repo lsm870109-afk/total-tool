@@ -39,10 +39,53 @@ def tool_status():
 
 def probe(path):
     p = run([FFPROBE, "-v", "error", "-show_entries",
-             "format=duration:stream=codec_type,width,height,r_frame_rate,sample_rate,channels",
+             "format=duration:stream=codec_type,codec_name,width,height,nb_frames,r_frame_rate,sample_rate,channels",
              "-of", "json", str(path)], timeout=120)
     try: return json.loads(p.stdout)
     except json.JSONDecodeError: raise RuntimeError("입력 영상 정보를 읽지 못했어.")
+
+def validate_ea_output(path, audio_expected):
+    """Reject malformed or obviously incomplete EA files before offering them."""
+    data = path.read_bytes()
+    if len(data) < 32 or data[:4] != b"MVhd":
+        raise RuntimeError("EA MVhd 헤더가 없거나 파일이 너무 짧아.")
+    header_size = int.from_bytes(data[4:8], "little")
+    width = int.from_bytes(data[12:14], "little")
+    height = int.from_bytes(data[14:16], "little")
+    frame_count = int.from_bytes(data[16:20], "little")
+    largest_frame = int.from_bytes(data[20:24], "little")
+    rate_den = int.from_bytes(data[24:28], "little")
+    rate_num = int.from_bytes(data[28:32], "little")
+    if header_size < 32 or header_size > len(data):
+        raise RuntimeError("MVhd 헤더 길이가 파일 범위를 벗어나.")
+    if width < 16 or height < 16 or width % 16 or height % 16:
+        raise RuntimeError(f"VP6 출력 크기가 16픽셀 단위가 아니야: {width}x{height}")
+    if frame_count <= 0 or largest_frame <= 0 or rate_den <= 0 or rate_num <= 0:
+        raise RuntimeError("MVhd의 프레임 수·최대 프레임 크기·시간축 값이 올바르지 않아.")
+    meta = probe(path)
+    streams = meta.get("streams", [])
+    video = next((s for s in streams if s.get("codec_type") == "video"), None)
+    if not video or video.get("codec_name") != "vp6":
+        raise RuntimeError("FFprobe가 EA 출력에서 VP6 영상 스트림을 확인하지 못했어.")
+    if video.get("width") != width or video.get("height") != height:
+        raise RuntimeError("MVhd 해상도와 실제 VP6 스트림 해상도가 서로 달라.")
+    reported_frames = video.get("nb_frames")
+    if reported_frames not in (None, "N/A") and int(reported_frames) != frame_count:
+        raise RuntimeError(f"MVhd 프레임 수({frame_count})와 스트림 프레임 수({reported_frames})가 달라.")
+    audio_streams = [s for s in streams if s.get("codec_type") == "audio"]
+    if audio_expected:
+        if not audio_streams:
+            raise RuntimeError("오디오 포함을 선택했지만 출력 VP6에서 오디오 스트림이 확인되지 않았어. 영상만 있는 파일을 오디오 포함 결과로 제공하지 않을게.")
+        sch_pos = data.find(b"SCHl", 0, min(len(data), 1024 * 1024))
+        if sch_pos < 0 or data.find(b"GSTR", sch_pos, min(len(data), sch_pos + 128)) < 0:
+            raise RuntimeError("오디오 스트림은 보이지만 EA 오디오 SCHl/GSTR 헤더를 확인하지 못했어.")
+    return {
+        "width": width, "height": height, "frames": frame_count,
+        "fps": round(rate_den / rate_num, 5),
+        "audio_codec": audio_streams[0].get("codec_name") if audio_streams else None,
+        "audio_sample_rate": audio_streams[0].get("sample_rate") if audio_streams else None,
+        "audio_channels": audio_streams[0].get("channels") if audio_streams else None,
+    }
 
 def multipart(body, content_type):
     msg = BytesParser(policy=default).parsebytes(
@@ -125,15 +168,13 @@ class Handler(BaseHTTPRequestHandler):
                 run(nihav_cmd, timeout=7200)
                 if not out.exists() or out.stat().st_size < 64:
                     raise RuntimeError("인코더가 유효한 출력 파일을 만들지 못했어.")
-                with out.open("rb") as f: magic = f.read(4)
-                if magic != b"MVhd":
-                    raise RuntimeError("출력 파일의 EA MVhd 헤더가 확인되지 않아. 이 파일은 게임용 .vp6로 제공하지 않을게.")
+                validation = validate_ea_output(out, has_audio)
                 result = out.read_bytes()
             safe = re.sub(r"[^A-Za-z0-9._-]", "_", fields.get("filename", "NBA06_converted.vp6"))[:80]
             if not safe.lower().endswith(".vp6"): safe += ".vp6"
             self.send_response(200); self.send_header("Content-Type", "application/octet-stream")
             self.send_header("Content-Disposition", f'attachment; filename="{safe}"')
-            self.send_header("Content-Length", str(len(result))); self.send_header("X-EA-Header-Check", "MVhd")
+            self.send_header("Content-Length", str(len(result))); self.send_header("X-EA-Validation", "MVhd+VP6+streams")
             self.end_headers(); self.wfile.write(result)
         except RuntimeError as e:
             self.send_json(500, {"error":"변환 중 오류가 발생했어.", "detail":str(e)})
