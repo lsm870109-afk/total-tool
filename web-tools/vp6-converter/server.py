@@ -88,7 +88,7 @@ class Handler(BaseHTTPRequestHandler):
             filename, payload = item
             fps = float(fields.get("fps", "30"))
             if fps not in (15.0, 24.0, 25.0, 29.97, 30.0): return self.send_json(400, {"error":"지원하지 않는 프레임레이트야."})
-            version = fields.get("version", "vp61")
+            version = fields.get("version", "vp60")
             if version not in ("vp60", "vp61", "vp62"): return self.send_json(400, {"error":"VP6 버전 값이 잘못됐어."})
             quant = int(fields.get("quant", "40"))
             if not 0 <= quant <= 63: return self.send_json(400, {"error":"양자화 값은 0~63이어야 해."})
