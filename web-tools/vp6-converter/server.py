@@ -88,6 +88,13 @@ class Handler(BaseHTTPRequestHandler):
             filename, payload = item
             fps = float(fields.get("fps", "30"))
             if fps not in (15.0, 24.0, 25.0, 29.97, 30.0): return self.send_json(400, {"error":"지원하지 않는 프레임레이트야."})
+            resolution = fields.get("resolution", "source")
+            if resolution not in ("source", "640x480", "1280x960"):
+                return self.send_json(400, {"error":"지원하지 않는 출력 해상도야."})
+            fit = fields.get("fit", "contain")
+            if fit not in ("contain", "cover", "stretch"):
+                return self.send_json(400, {"error":"화면 맞춤 설정이 잘못됐어."})
+            sync_audio = fields.get("sync_audio", "on") == "on"
             version = fields.get("version", "vp61")
             if version not in ("vp60", "vp61", "vp62"): return self.send_json(400, {"error":"VP6 버전 값이 잘못됐어."})
             quant = int(fields.get("quant", "40"))
@@ -105,12 +112,34 @@ class Handler(BaseHTTPRequestHandler):
                 if not video: return self.send_json(400, {"error":"입력 파일에서 영상 스트림을 찾지 못했어."})
                 if not video.get("width") or not video.get("height"): return self.send_json(400, {"error":"영상 해상도를 확인할 수 없어."})
                 has_audio = any(s.get("codec_type") == "audio" for s in streams) and audio == "keep"
-                # Keep aspect ratio, pad to VP6 macroblock dimensions, and use raw YUV420.
-                vf = f"scale=ceil(iw/2)*2:ceil(ih/2)*2,pad=ceil(iw/16)*16:ceil(ih/16)*16:(ow-iw)/2:(oh-ih)/2,fps={fps}"
+                # Optional fixed 4:3 output. contain preserves the full image with bars;
+                # cover fills the frame by cropping; stretch intentionally distorts.
+                if resolution == "source":
+                    vf = "scale=ceil(iw/2)*2:ceil(ih/2)*2,pad=ceil(iw/16)*16:ceil(ih/16)*16:(ow-iw)/2:(oh-ih)/2"
+                else:
+                    ow, oh = (640, 480) if resolution == "640x480" else (1280, 960)
+                    if fit == "contain":
+                        vf = f"scale={ow}:{oh}:force_original_aspect_ratio=decrease:force_divisible_by=2,pad={ow}:{oh}:(ow-iw)/2:(oh-ih)/2"
+                    elif fit == "cover":
+                        vf = f"scale={ow}:{oh}:force_original_aspect_ratio=increase:force_divisible_by=2,crop={ow}:{oh}"
+                    else:
+                        vf = f"scale={ow}:{oh}"
+                vf += f",fps={fps}"
                 cmd = [FFMPEG, "-hide_banner", "-y", "-i", str(src), "-map", "0:v:0", "-vf", vf,
                        "-c:v", "rawvideo", "-pix_fmt", "yuv420p"]
                 if has_audio:
-                    cmd += ["-map", "0:a:0", "-c:a", "pcm_s16le", "-ar", "44100", "-ac", "2"]
+                    cmd += ["-map", "0:a:0"]
+                    # Align embedded source audio to the video duration without changing its pitch.
+                    # This is PCM-path duration matching, not the separately validated EA ADPCM DAT packet workflow.
+                    duration = meta.get("format", {}).get("duration")
+                    if sync_audio and duration:
+                        try:
+                            duration = float(duration)
+                            if duration > 0:
+                                cmd += ["-af", f"apad,atrim=duration={duration:.6f}"]
+                        except (TypeError, ValueError):
+                            pass
+                    cmd += ["-c:a", "pcm_s16le", "-ar", "44100", "-ac", "2"]
                 else: cmd += ["-an"]
                 cmd += ["-f", "avi", str(avi)]
                 run(cmd, timeout=7200)
