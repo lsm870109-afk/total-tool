@@ -29,8 +29,11 @@ a{color:#f1bd63}.footer{color:var(--muted);font-size:12px;text-align:center;marg
 <div class="field wide"><label for="file">영상 파일</label><input id="file" type="file" accept="video/*,.avi,.mov,.mp4,.mkv,.webm,.mpeg,.mpg"><div class="hint">PC에서 파일을 선택해. 대용량 영상은 변환 시간이 길 수 있어.</div></div>
 <div class="field"><label for="fps">출력 프레임레이트</label><select id="fps"><option value="30" selected>30 fps (기본 권장)</option><option value="29.97">29.97 fps</option><option value="25">25 fps</option><option value="24">24 fps</option><option value="15">15 fps</option></select></div>
 <div class="field"><label for="version">VP6 비트스트림</label><select id="version"><option value="vp61" selected>VP6.1 (EA 출력 가이드 기준)</option><option value="vp60">VP6.0</option><option value="vp62">VP6.2</option></select></div>
+<div class="field"><label for="resolution">출력 해상도</label><select id="resolution"><option value="source" selected>원본 크기 유지</option><option value="640x480">640×480 (4:3 표준 테스트)</option><option value="1280x960">1280×960 (4:3 고해상도)</option></select><div class="hint">640×480은 순정 규격 후보로 테스트하는 설정이야.</div></div>
+<div class="field"><label for="fit">화면 맞춤</label><select id="fit"><option value="contain" selected>비율 유지 + 여백</option><option value="cover">화면 채우기 + 가장자리 자르기</option><option value="stretch">화면에 강제로 맞춤</option></select></div>
 <div class="field"><label for="quant">품질 / 양자화 <span class="value" id="qval">40</span></label><input id="quant" type="range" min="0" max="63" value="40"><div class="hint">NihAV 안내 기준 숫자가 클수록 품질 우선이야. 35~55 범위에서 비교해 봐. 파일 크기와 결과 화질은 영상에 따라 달라져.</div></div>
 <div class="field"><label for="audio">오디오 처리</label><select id="audio"><option value="keep" selected>오디오 포함 시도 (PCM 중간 변환)</option><option value="none">영상만 출력</option></select></div>
+<div class="field wide"><label><input id="sync_audio" type="checkbox" checked style="width:auto"> 입력 영상에 포함된 오디오 길이를 영상 길이에 자동 맞춤</label><div class="hint">짧은 오디오는 무음으로 채우고 긴 오디오는 영상 끝에서 자르는 PCM 경로 옵션이야. 별도 EA ADPCM DAT 패킷 결합 기능과는 달라.</div></div>
 <div class="field"><label for="name">저장 파일명</label><input id="name" value="intro_converted.vp6" maxlength="80"></div>
 </div>
 <div class="note">최초 1회 setup.bat으로 Python·FFmpeg·NihAV 준비를 마친 뒤 run.bat을 실행해. 변환은 PC 안에서 처리되고 영상 파일은 외부 서버로 전송되지 않아.</div>
@@ -39,8 +42,8 @@ a{color:#f1bd63}.footer{color:var(--muted);font-size:12px;text-align:center;marg
 </section>
 <section class="panel"><h2>2. 사용 전 확인</h2>
 <ul class="muted">
-<li>출력 영상 크기는 VP6 조건에 맞게 가로·세로 16의 배수로 패딩돼. 원본 비율은 유지해.</li>
-<li>오디오 포함은 입력 오디오를 PCM으로 준비해 EA 컨테이너에 전달하는 방식이야. NihAV EA muxer의 실제 오디오 호환성은 입력 형식에 따라 달라질 수 있어. 실패하면 오류를 보여주고 영상 전용 변환을 선택할 수 있어.</li>
+<li>출력 크기는 원본 유지, 640×480 또는 1280×960을 선택할 수 있어. 4:3 맞춤은 비율 유지+여백, 화면 채우기+자르기, 강제 늘이기 중 선택해.</li>
+<li>오디오 포함은 입력 오디오를 PCM으로 준비해 EA 컨테이너에 전달하는 방식이야. 자동 길이 맞춤은 입력 파일의 PCM 오디오에만 적용돼. 성공했던 별도 EA ADPCM DAT 패킷 결합 기능과는 달라.</li>
 <li>출력 파일의 EA 컨테이너 헤더를 검사하지만, 게임에서 재생되는지는 NBA Live 06에서 직접 확인해야 해.</li>
 </ul></section>
 <p class="footer">NBA06 VP6 Converter · Experimental EA container output · Local processing</p>
@@ -52,7 +55,7 @@ async function health(){try{const r=await fetch('/api/health');const j=await r.j
 $('convert').addEventListener('click',async()=>{
  const f=$('file').files[0];if(!f){alert('먼저 영상 파일을 선택해 줘.');return}
  let name=$('name').value.trim()||'converted.vp6';if(!name.toLowerCase().endsWith('.vp6'))name+='.vp6';
- const fd=new FormData();fd.append('video',f);fd.append('fps',$('fps').value);fd.append('version',$('version').value);fd.append('quant',$('quant').value);fd.append('audio',$('audio').value);fd.append('filename',name);
+ const fd=new FormData();fd.append('video',f);fd.append('fps',$('fps').value);fd.append('version',$('version').value);fd.append('quant',$('quant').value);fd.append('audio',$('audio').value);fd.append('resolution',$('resolution').value);fd.append('fit',$('fit').value);fd.append('sync_audio',$('sync_audio').checked?'on':'off');fd.append('filename',name);
  btn.disabled=true;status.className='status';status.textContent='변환 준비 중... 영상 길이와 크기에 따라 시간이 걸릴 수 있어.';
  try{
   const r=await fetch('/api/convert',{method:'POST',body:fd});const ct=r.headers.get('content-type')||'';
