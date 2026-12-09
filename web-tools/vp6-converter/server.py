@@ -47,16 +47,16 @@ def probe(path):
 def multipart(body, content_type):
     msg = BytesParser(policy=default).parsebytes(
         ("Content-Type: " + content_type + "\r\nMIME-Version: 1.0\r\n\r\n").encode() + body)
-    fields, upload = {}, None
+    fields, uploads = {}, {}
     for part in msg.iter_parts():
         name = part.get_param("name", header="content-disposition")
         data = part.get_payload(decode=True) or b""
         filename = part.get_filename()
         if filename:
-            upload = (Path(filename).name, data)
+            uploads[name or "file"] = (Path(filename).name, data)
         elif name:
             fields[name] = data.decode("utf-8", "replace")
-    return fields, upload
+    return fields, uploads
 
 class Handler(BaseHTTPRequestHandler):
     server_version = "NBA06VP6Local/1.1"
@@ -83,9 +83,13 @@ class Handler(BaseHTTPRequestHandler):
             if length <= 0 or length > MAX_UPLOAD: return self.send_json(413, {"error":"파일이 비어 있거나 2GB 제한을 넘었어."})
             ctype = self.headers.get("Content-Type", "")
             if "multipart/form-data" not in ctype: return self.send_json(400, {"error":"multipart/form-data 요청이 필요해."})
-            fields, item = multipart(self.rfile.read(length), ctype)
+            fields, uploads = multipart(self.rfile.read(length), ctype)
+            item = uploads.get("video") or uploads.get("file")
+            if not item:
+                item = next(iter(uploads.values()), None)
             if not item or not item[1]: return self.send_json(400, {"error":"업로드된 영상이 없어."})
             filename, payload = item
+            audio_item = uploads.get("audio_file")
             fps = float(fields.get("fps", "30"))
             if fps not in (15.0, 24.0, 25.0, 29.97, 30.0): return self.send_json(400, {"error":"지원하지 않는 프레임레이트야."})
             version = fields.get("version", "vp60")
@@ -97,21 +101,36 @@ class Handler(BaseHTTPRequestHandler):
             missing = tool_status()
             if missing: return self.send_json(503, {"error":"변환 도구 준비가 안 됐어.", "detail":"\n".join(missing)+"\nsetup.bat을 실행해 줘."})
             with tempfile.TemporaryDirectory(prefix="nba06_vp6_") as td:
-                td = Path(td); src = td / "source_input"; avi = td / "prepared.avi"; out = td / "converted.vp6"
+                td = Path(td); src = td / "source_input"; audio_src = td / "external_audio.wav"
+                avi = td / "prepared.avi"; out = td / "converted.vp6"
                 src.write_bytes(payload)
                 meta = probe(src)
                 streams = meta.get("streams", [])
                 video = next((s for s in streams if s.get("codec_type") == "video"), None)
                 if not video: return self.send_json(400, {"error":"입력 파일에서 영상 스트림을 찾지 못했어."})
                 if not video.get("width") or not video.get("height"): return self.send_json(400, {"error":"영상 해상도를 확인할 수 없어."})
-                has_audio = any(s.get("codec_type") == "audio" for s in streams) and audio == "keep"
+                # A separately uploaded WAV takes priority over audio embedded in the video.
+                external_audio = bool(audio_item and audio_item[1]) and audio == "keep"
+                if external_audio:
+                    audio_src.write_bytes(audio_item[1])
+                    audio_meta = probe(audio_src)
+                    if not any(s.get("codec_type") == "audio" for s in audio_meta.get("streams", [])):
+                        return self.send_json(400, {"error":"선택한 WAV에서 오디오 스트림을 찾지 못했어."})
+                has_embedded_audio = any(s.get("codec_type") == "audio" for s in streams)
+                has_audio = audio == "keep" and (external_audio or has_embedded_audio)
                 # Keep aspect ratio, pad to VP6 macroblock dimensions, and use raw YUV420.
+                # Audio is normalized to PCM and padded/trimmed to the video duration.
                 vf = f"scale=ceil(iw/2)*2:ceil(ih/2)*2,pad=ceil(iw/16)*16:ceil(ih/16)*16:(ow-iw)/2:(oh-ih)/2,fps={fps}"
-                cmd = [FFMPEG, "-hide_banner", "-y", "-i", str(src), "-map", "0:v:0", "-vf", vf,
-                       "-c:v", "rawvideo", "-pix_fmt", "yuv420p"]
+                cmd = [FFMPEG, "-hide_banner", "-y", "-i", str(src)]
+                if external_audio:
+                    cmd += ["-i", str(audio_src)]
+                cmd += ["-map", "0:v:0", "-vf", vf, "-c:v", "rawvideo", "-pix_fmt", "yuv420p"]
                 if has_audio:
-                    cmd += ["-map", "0:a:0", "-c:a", "pcm_s16le", "-ar", "44100", "-ac", "2"]
-                else: cmd += ["-an"]
+                    audio_map = "1:a:0" if external_audio else "0:a:0"
+                    cmd += ["-map", audio_map, "-c:a", "pcm_s16le", "-ar", "44100", "-ac", "2",
+                            "-af", "apad", "-shortest"]
+                else:
+                    cmd += ["-an"]
                 cmd += ["-f", "avi", str(avi)]
                 run(cmd, timeout=7200)
                 # NihAV's published EA muxer recipe uses this timebase at 30 fps.
