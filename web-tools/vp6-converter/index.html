@@ -22,11 +22,12 @@ a{color:#f1bd63}.footer{color:var(--muted);font-size:12px;text-align:center;marg
 @media(max-width:650px){.grid{grid-template-columns:1fr}.wide{grid-column:auto}.panel{padding:17px}}
 </style></head>
 <body><main>
-<header class="hero"><div class="eyebrow">NBA LIVE 06 MODDING TOOL</div><h1>EA VP6 변환기</h1><p class="sub">일반 MP4·AVI 등을 NBA Live 06용 EA .vp6 컨테이너로 변환하는 로컬 PC 도구</p></header>
+<header class="hero"><div class="eyebrow">NBA LIVE 06 MODDING TOOL</div><h1>EA VP6 변환기</h1><p class="sub">이미 만든 480p 영상과 별도 WAV를 NBA Live 06용 EA .vp6 컨테이너로 결합하는 로컬 PC 도구</p></header>
 <section class="panel">
 <h2>1. 원본 영상</h2>
 <div class="grid">
-<div class="field wide"><label for="file">영상 파일</label><input id="file" type="file" accept="video/*,.avi,.mov,.mp4,.mkv,.webm,.mpeg,.mpg"><div class="hint">PC에서 파일을 선택해. 대용량 영상은 변환 시간이 길 수 있어.</div></div>
+<div class="field wide"><label for="file">480p 영상 파일</label><input id="file" type="file" accept="video/*,.avi,.mov,.mp4,.mkv,.webm,.mpeg,.mpg"><div class="hint">이미 만든 480p 영상을 선택해. 영상은 다시 VP6 인코딩하지 않고 EA 출력 단계에 전달돼.</div></div>
+<div class="field wide"><label for="audiofile">별도 WAV 오디오 (선택)</label><input id="audiofile" type="file" accept=".wav,audio/wav,audio/x-wav"><div class="hint">WAV를 선택하면 영상 안에 들어 있는 오디오 대신 이 WAV를 사용해. 시작 시점은 영상의 0초로 맞추고, 길이는 영상 길이에 맞춰 무음 패딩 또는 끝부분 정리해.</div></div>
 <div class="field"><label for="fps">출력 프레임레이트</label><select id="fps"><option value="30" selected>30 fps (기본 권장)</option><option value="29.97">29.97 fps</option><option value="25">25 fps</option><option value="24">24 fps</option><option value="15">15 fps</option></select></div>
 <div class="field"><label for="version">VP6 비트스트림</label><select id="version"><option value="vp60" selected>VP6.0 (기존 EA 변환기 호환 기준)</option><option value="vp61">VP6.1</option><option value="vp62">VP6.2</option></select></div>
 <div class="field"><label for="quant">품질 / 양자화 <span class="value" id="qval">40</span></label><input id="quant" type="range" min="0" max="63" value="40"><div class="hint">NihAV 안내 기준 숫자가 클수록 품질 우선이야. 35~55 범위에서 비교해 봐. 파일 크기와 결과 화질은 영상에 따라 달라져.</div></div>
@@ -52,7 +53,7 @@ async function health(){try{const r=await fetch('/api/health');const j=await r.j
 $('convert').addEventListener('click',async()=>{
  const f=$('file').files[0];if(!f){alert('먼저 영상 파일을 선택해 줘.');return}
  let name=$('name').value.trim()||'converted.vp6';if(!name.toLowerCase().endsWith('.vp6'))name+='.vp6';
- const fd=new FormData();fd.append('video',f);fd.append('fps',$('fps').value);fd.append('version',$('version').value);fd.append('quant',$('quant').value);fd.append('audio',$('audio').value);fd.append('filename',name);
+ const fd=new FormData();fd.append('video',f);const wav=$('audiofile').files[0];if(wav)fd.append('audio_file',wav);fd.append('fps',$('fps').value);fd.append('version',$('version').value);fd.append('quant',$('quant').value);fd.append('audio',$('audio').value);fd.append('filename',name);
  btn.disabled=true;status.className='status';status.textContent='변환 준비 중... 영상 길이와 크기에 따라 시간이 걸릴 수 있어.';
  try{
   const r=await fetch('/api/convert',{method:'POST',body:fd});const ct=r.headers.get('content-type')||'';
