@@ -303,11 +303,21 @@ function fshRenderSelected(){
   ['exportFshPng','exportFshBmp','exportFshDds'].forEach(id=>$(id).disabled=false);
  }catch(err){$('fshTextureInfo').textContent='미리보기 실패: '+err.message;['exportFshPng','exportFshBmp','exportFshDds'].forEach(id=>$(id).disabled=true);}
 }
+function fshExpectedPayloadBytes(e){
+ let w=e.w,h=e.h,total=0;
+ for(let i=0;i<e.levels;i++){
+  total+=e.code===0x7e?w*h*2:Math.ceil(w/4)*Math.ceil(h/4)*(e.code===0x60?8:16);
+  w=Math.max(1,Math.floor(w/2));h=Math.max(1,Math.floor(h/2));
+ }
+ return total;
+}
 function fshBuildDds(e){
- const b=new Uint8Array(originalFshBytes),payload=b.slice(e.off+32,e.off+e.size),header=new ArrayBuffer(128),v=new DataView(header),u=new Uint8Array(header);
- const put=(o,n)=>v.setUint32(o,n>>>0,true);u.set([68,68,83,32],0);put(4,124);
+ const b=new Uint8Array(originalFshBytes),expected=fshExpectedPayloadBytes(e),payload=b.slice(e.off+32,e.off+32+expected),header=new ArrayBuffer(128),v=new DataView(header),u=new Uint8Array(header);
+ if(payload.length!==expected)throw Error('DDS 데이터가 예상 크기보다 짧습니다.');
+ const put=(o,n)=>v.setUint32(o,n>>>0,true);
+ u.set([68,68,83,32],0);put(4,124);
  const compressed=e.code===0x60||e.code===0x61;
- put(8,compressed?0x000A1007:0x0002100F);put(12,e.h);put(16,e.w);
+ put(8,compressed?(e.levels>1?0x000A1007:0x00081007):(e.levels>1?0x0002100F:0x0000100F));put(12,e.h);put(16,e.w);
  put(20,compressed?Math.ceil(e.w/4)*Math.ceil(e.h/4)*(e.code===0x60?8:16):e.w*2);
  put(24,0);put(28,e.levels);
  put(76,32);
