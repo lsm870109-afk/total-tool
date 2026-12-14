@@ -223,8 +223,11 @@ $('replaceFshBtn').addEventListener('click',()=>{
   const ctx=processedCanvas.getContext('2d',{willReadFrequently:true}),chain=encodeDxt3MipChain(processedCanvas,e.levels);
   if(chain.levels!==e.levels)throw Error('밉맵 단계 수가 일치하지 않습니다.');
   rebuiltFshBytes=rebuildFshWithDxt3(originalFshBytes,e,chain.bytes);
+  const selectedRecPos=e.recPos,readback=parseFshDirectory(rebuiltFshBytes.buffer);
+  parsedFshEntries=readback.entries;refreshEntrySelector(parsedFshEntries);
+  $('replaceEntry').value=String(selectedRecPos);$('fshPreviewEntry').value=String(selectedRecPos);fshRenderSelected();
   $('downloadFshBtn').disabled=false;
-  $('replaceInfo').textContent='교체 및 구조 검증 완료 · '+e.name+' · '+e.w+'×'+e.h+' · '+e.levels+' mip · 기존 항목 크기 '+e.size.toLocaleString()+' → '+(32+chain.bytes.length).toLocaleString()+' bytes · 새 FSH '+rebuiltFshBytes.length.toLocaleString()+' bytes';
+  $('replaceInfo').textContent='교체 완료 · FSH를 다시 읽어 미리보기 반영까지 확인했습니다 · '+e.name+' · '+e.w+'×'+e.h+' · '+e.levels+' mip · 기존 항목 크기 '+e.size.toLocaleString()+' → '+(32+chain.bytes.length).toLocaleString()+' bytes · 새 FSH '+rebuiltFshBytes.length.toLocaleString()+' bytes';
  }catch(err){rebuiltFshBytes=null;$('downloadFshBtn').disabled=true;$('replaceInfo').textContent='교체 실패: '+err.message;}
 });
 $('downloadFshBtn').addEventListener('click',()=>{
@@ -294,9 +297,9 @@ function fshSelectedEntry(){
  const pos=Number($('fshPreviewEntry').value);return parsedFshEntries.find(x=>x.recPos===pos)||null;
 }
 function fshRenderSelected(){
- const e=fshSelectedEntry();if(!e||!originalFshBytes)return;
+ const e=fshSelectedEntry(),activeFshBytes=rebuiltFshBytes||originalFshBytes;if(!e||!activeFshBytes)return;
  try{
-  const c=fshDecodeEntryToCanvas(originalFshBytes,e),target=$('fshTexturePreview');target.width=c.width;target.height=c.height;
+  const c=fshDecodeEntryToCanvas(activeFshBytes,e),target=$('fshTexturePreview');target.width=c.width;target.height=c.height;
   target.getContext('2d').drawImage(c,0,0);
   window.fshCurrentPreview=c;window.fshCurrentEntry=e;
   $('fshTextureInfo').textContent=e.name+' · '+e.w+'×'+e.h+' · 포맷 0x'+e.code.toString(16).toUpperCase()+' · '+e.levels+' mip · '+e.size.toLocaleString()+' bytes';
@@ -312,7 +315,7 @@ function fshExpectedPayloadBytes(e){
  return total;
 }
 function fshBuildDds(e){
- const b=new Uint8Array(originalFshBytes),expected=fshExpectedPayloadBytes(e),payload=b.slice(e.off+32,e.off+32+expected),header=new ArrayBuffer(128),v=new DataView(header),u=new Uint8Array(header);
+ const b=new Uint8Array(rebuiltFshBytes||originalFshBytes),expected=fshExpectedPayloadBytes(e),payload=b.slice(e.off+32,e.off+32+expected),header=new ArrayBuffer(128),v=new DataView(header),u=new Uint8Array(header);
  if(payload.length!==expected)throw Error('DDS 데이터가 예상 크기보다 짧습니다.');
  const put=(o,n)=>v.setUint32(o,n>>>0,true);
  u.set([68,68,83,32],0);put(4,124);
