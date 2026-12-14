@@ -16,7 +16,7 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 </style></head><body><main>
 <h1>NBA Live 06 · FSH Studio</h1><p>이미지 배경 제거·알파 생성과 NBA Live 06 FSH 구조 분석을 위한 브라우저 작업 도구</p>
 <div class="grid">
-<section class="panel"><h2>1. PNG 불러오기</h2><div class="drop">PNG/JPG 이미지 선택<input id="pngFile" type="file" accept="image/png,image/jpeg"></div>
+<section class="panel"><h2>1. 이미지 불러오기</h2><div class="drop">PNG/JPG/BMP/DDS 이미지 선택<input id="pngFile" type="file" accept="image/png,image/jpeg,image/bmp,.bmp,.dds,application/octet-stream"></div>
 <p id="pngInfo" class="muted">투명 PNG 또는 단색 배경 이미지를 선택하세요.</p>
 <div class="grid">
 <label>배경 제거 방식<br><select id="keyMode"><option value="green">초록색</option><option value="black">검정색</option><option value="magenta">마젠타</option><option value="white">흰색</option><option value="custom">직접 지정</option></select></label>
@@ -24,15 +24,15 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 <label>제거 강도 <output id="tolVal">45</output><br><input id="tolerance" type="range" min="0" max="180" value="45"></label>
 <label>가장자리 부드럽게 <output id="softVal">25</output><br><input id="softness" type="range" min="0" max="100" value="25"></label>
 </div>
-<p><button id="processBtn" disabled>배경 제거 및 알파 생성</button> <button id="downloadBtn" disabled>투명 PNG 저장</button> <button id="downloadBmpBtn" disabled>BMP 저장</button> <button id="encodeBtn" disabled>DXT3 알파 인코딩</button> <button id="downloadDxtBtn" disabled>DXT3 저장</button> <button id="downloadDdsBtn" disabled>DDS 저장</button></p>
+<p><button id="processBtn" disabled>배경 제거 및 알파 생성</button> <button id="useImageBtn" disabled>이미지 그대로 사용</button> <button id="downloadBtn" disabled>투명 PNG 저장</button> <button id="downloadBmpBtn" disabled>BMP 저장</button> <button id="encodeBtn" disabled>DXT3 알파 인코딩</button> <button id="downloadDxtBtn" disabled>DXT3 저장</button> <button id="downloadDdsBtn" disabled>DDS 저장</button></p>
 <canvas id="preview" width="1" height="1"></canvas>
 <p id="alphaInfo" class="muted">처리 결과가 여기에 표시됩니다.</p><p id="dxtInfo" class="muted">DXT3 인코딩 결과가 여기에 표시됩니다. 4×4 블록, 명시적 4-bit 알파, RGB DXT 컬러 블록, 전체 밉맵을 생성합니다.</p></section>
-<section class="panel"><h2>2. FSH 파일 분석</h2><div class="drop">NBA Live 06 FSH 선택<input id="fshFile" type="file" accept=".fsh,.bin"></div><p id="fshInfo" class="muted">FSH 파일을 선택하면 ShpF 디렉터리를 읽습니다.</p><div id="fshStatus" class="status">대기 중</div><p><label>교체할 기존 텍스처 항목<br><select id="replaceEntry" disabled><option>FSH를 먼저 분석하세요</option></select></label></p><p><button id="replaceFshBtn" disabled>선택 항목을 DXT3로 교체</button> <button id="downloadFshBtn" disabled>수정된 FSH 저장</button></p><p id="replaceInfo" class="muted">현재는 기존 항목 교체만 지원합니다. 새 항목 추가는 하지 않습니다.</p></section>
+<section class="panel"><h2>2. FSH 파일 분석</h2><div class="drop">NBA Live 06 FSH 선택<input id="fshFile" type="file" accept=".fsh,.bin"></div><p id="fshInfo" class="muted">FSH 파일을 선택하면 ShpF 디렉터리를 읽습니다.</p><div id="fshStatus" class="status">대기 중</div><p><label>교체할 기존 텍스처 항목<br><select id="replaceEntry" disabled><option>FSH를 먼저 분석하세요</option></select></label></p><p><button id="replaceFshBtn" disabled>선택 항목 교체 (원본 포맷 유지)</button> <button id="downloadFshBtn" disabled>수정된 FSH 저장</button></p><p id="replaceInfo" class="muted">현재는 기존 항목 교체만 지원합니다. 새 항목 추가는 하지 않습니다.</p></section>
 </div>
 <section class="panel"><h2>텍스처 항목 목록</h2><div style="overflow:auto"><table><thead><tr><th>이름</th><th>포맷 코드</th><th>크기</th><th>밉맵</th><th>오프셋</th><th>항목 크기</th></tr></thead><tbody id="entries"><tr><td colspan="6" class="muted">FSH 파일을 먼저 선택하세요.</td></tr></tbody></table></div></section>
 
 <section class="panel"><h2>3. FSHX 스타일 텍스처 뷰어 / 관리</h2>
-<p class="muted">FSH 내부 텍스처를 선택해 미리보기하고 PNG·BMP·DDS로 추출합니다. 현재 판별 가능한 포맷은 DXT1(0x60), DXT3(0x61), RGB565(0x7E)입니다.</p>
+<p class="muted">FSH 내부 텍스처를 선택해 미리보기하고 PNG·BMP·DDS로 추출합니다. 현재 판별 가능한 포맷은 DXT1(0x60), DXT3(0x61), RGB565(0x7E)입니다. 교체 시 선택 항목의 원본 포맷을 유지합니다.</p>
 <div class="row" style="display:flex;gap:12px;flex-wrap:wrap;align-items:flex-start">
 <div style="flex:1;min-width:230px"><label>미리보기할 텍스처<br><select id="fshPreviewEntry" disabled><option>FSH를 먼저 분석하세요</option></select></label>
 <p id="fshTextureInfo" class="muted">항목을 선택하면 이미지가 표시됩니다.</p>
@@ -44,12 +44,12 @@ table{border-collapse:collapse;width:100%;font-size:13px}th,td{text-align:left;p
 <p><button id="addFshEntryBtn" disabled>처리된 이미지로 FSH 항목 추가</button></p>
 <p id="addFshInfo" class="muted">FSH와 처리된 이미지가 준비되면 사용할 수 있습니다.</p>
 </div></div></section>
-<section class="panel"><h2>현재 지원 범위</h2><ul><li><span class="pill">작동</span> PNG/JPG 불러오기, 초록·검정·마젠타·흰색·사용자 지정 크로마키 제거</li><li><span class="pill">작동</span> 제거 강도·가장자리 부드러움 조절, 알파 PNG 다운로드</li><li><span class="pill">작동</span> 알려진 ShpF 디렉터리 구조의 항목 목록과 포맷 코드 읽기</li><li><span class="pill">작동</span> DXT3 4-bit 알파 + DXT 컬러 블록 인코딩, 전체 밉맵 생성 및 바이너리 저장</li><li><span class="pill">추가</span> FSH 내부 DXT1·DXT3·RGB565 텍스처 미리보기</li><li><span class="pill">추가</span> FSH 내부 텍스처를 PNG·BMP·DDS로 추출</li><li><span class="pill">추가</span> 처리된 이미지를 새 DXT3 텍스처 항목으로 FSH에 삽입</li><li><span class="pill">개선</span> 기존 항목 교체 시 크기 필드·파일 길이 갱신 및 재분석 검증</li></ul><p class="warning">주의: 샘플 FSH의 디렉터리·오프셋·파일 길이 구조 검사는 통과했습니다. 실제 게임에서 새 항목 추가/교체 파일이 정상 로드되는지는 게임 테스트가 아직 필요합니다.</p></section>
+<section class="panel"><h2>현재 지원 범위</h2><ul><li><span class="pill">추가</span> PNG/JPG/BMP 및 DDS(DXT1·DXT3·RGB565) 불러오기</li><li><span class="pill">추가</span> 원본 이미지 그대로 사용 또는 크로마키 배경 제거</li><li><span class="pill">개선</span> FSH 교체 시 원본 DXT1·DXT3·RGB565 포맷과 밉맵 단계 유지</li><li><span class="pill">작동</span> PNG/JPG 불러오기, 초록·검정·마젠타·흰색·사용자 지정 크로마키 제거</li><li><span class="pill">작동</span> 제거 강도·가장자리 부드러움 조절, 알파 PNG 다운로드</li><li><span class="pill">작동</span> 알려진 ShpF 디렉터리 구조의 항목 목록과 포맷 코드 읽기</li><li><span class="pill">작동</span> DXT3 4-bit 알파 + DXT 컬러 블록 인코딩, 전체 밉맵 생성 및 바이너리 저장</li><li><span class="pill">추가</span> FSH 내부 DXT1·DXT3·RGB565 텍스처 미리보기</li><li><span class="pill">추가</span> FSH 내부 텍스처를 PNG·BMP·DDS로 추출</li><li><span class="pill">추가</span> 처리된 이미지를 새 DXT3 텍스처 항목으로 FSH에 삽입</li><li><span class="pill">개선</span> 기존 항목 교체 시 크기 필드·파일 길이 갱신 및 재분석 검증</li></ul><p class="warning">주의: 샘플 FSH의 디렉터리·오프셋·파일 길이 구조 검사는 통과했습니다. 실제 게임에서 새 항목 추가/교체 파일이 정상 로드되는지는 게임 테스트가 아직 필요합니다.</p></section>
 <footer>모든 처리는 브라우저 안에서 수행됩니다. 파일은 서버로 업로드되지 않습니다.</footer>
 </main>
 <script>
 const $=id=>document.getElementById(id);
-let sourceImage=null, processedCanvas=null, dxt3Bytes=null, originalFshBytes=null, parsedFshEntries=[], rebuiltFshBytes=null;
+let sourceImage=null, processedCanvas=null, dxt3Bytes=null, originalFshBytes=null, parsedFshEntries=[], rebuiltFshBytes=null, loadedImageFormat='';
 const preview=$('preview');
 function hexRgb(hex){return [parseInt(hex.slice(1,3),16),parseInt(hex.slice(3,5),16),parseInt(hex.slice(5,7),16)]}
 function selectedKey(){const m=$('keyMode').value;return m==='green'?[0,255,0]:m==='black'?[0,0,0]:m==='magenta'?[255,0,255]:m==='white'?[255,255,255]:hexRgb($('keyColor').value)}
@@ -57,13 +57,22 @@ $('tolerance').addEventListener('input',e=>$('tolVal').textContent=e.target.valu
 $('softness').addEventListener('input',e=>$('softVal').textContent=e.target.value);
 $('pngFile').addEventListener('change',async e=>{
  const f=e.target.files[0];if(!f)return;
- try{sourceImage=await createImageBitmap(f);preview.width=sourceImage.width;preview.height=sourceImage.height;
- const ctx=preview.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,preview.width,preview.height);ctx.drawImage(sourceImage,0,0);
- $('pngInfo').textContent=f.name+' · '+sourceImage.width+' × '+sourceImage.height+' · '+(f.type||'이미지');
- $('processBtn').disabled=false;$('downloadBtn').disabled=true;$('downloadBmpBtn').disabled=true;$('encodeBtn').disabled=true;$('downloadDxtBtn').disabled=true;$('downloadDdsBtn').disabled=true;processedCanvas=null;dxt3Bytes=null;
- $('alphaInfo').textContent='원본 미리보기입니다. 배경 방식과 강도를 선택하고 처리하세요.';
- }catch(err){$('pngInfo').textContent='이미지 읽기 실패: '+err.message}
+ try{
+  loadedImageFormat=/\.dds$/i.test(f.name)?'DDS':(/\.bmp$/i.test(f.name)||f.type==='image/bmp')?'BMP':'PNG/JPG';
+  if(loadedImageFormat==='DDS'){
+   const decoded=parseDdsToCanvas(await f.arrayBuffer());sourceImage=decoded;preview.width=decoded.width;preview.height=decoded.height;preview.getContext('2d').drawImage(decoded,0,0);
+   processedCanvas=document.createElement('canvas');processedCanvas.width=decoded.width;processedCanvas.height=decoded.height;processedCanvas.getContext('2d').drawImage(decoded,0,0);
+   $('pngInfo').textContent=f.name+' · DDS '+decoded.width+' × '+decoded.height+' · '+decoded.ddsFormat+' · 기본 mip 읽음';
+   $('alphaInfo').textContent='DDS 기본 이미지 읽기 완료. 알파를 유지한 상태로 바로 FSH 교체에 사용할 수 있습니다.';
+  }else{
+   sourceImage=await createImageBitmap(f);preview.width=sourceImage.width;preview.height=sourceImage.height;const ctx=preview.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,preview.width,preview.height);ctx.drawImage(sourceImage,0,0);processedCanvas=null;
+   $('pngInfo').textContent=f.name+' · '+sourceImage.width+' × '+sourceImage.height+' · '+loadedImageFormat;
+   $('alphaInfo').textContent='배경 제거를 하거나 “이미지 그대로 사용”을 눌러주세요.';
+  }
+  $('processBtn').disabled=false;$('useImageBtn').disabled=false;$('downloadBtn').disabled=!processedCanvas;$('downloadBmpBtn').disabled=!processedCanvas;$('encodeBtn').disabled=!processedCanvas;$('downloadDxtBtn').disabled=true;$('downloadDdsBtn').disabled=!processedCanvas;dxt3Bytes=null;$('addFshEntryBtn').disabled=!originalFshBytes||!processedCanvas;
+ }catch(err){sourceImage=null;processedCanvas=null;$('pngInfo').textContent='이미지 읽기 실패: '+err.message;$('alphaInfo').textContent=err.message;}
 });
+$('useImageBtn').addEventListener('click',()=>{if(!sourceImage)return;processedCanvas=document.createElement('canvas');processedCanvas.width=preview.width;processedCanvas.height=preview.height;processedCanvas.getContext('2d').drawImage(sourceImage,0,0);$('alphaInfo').textContent='원본 이미지 그대로 사용 · '+processedCanvas.width+'×'+processedCanvas.height+' · 알파 채널 유지';$('downloadBtn').disabled=false;$('downloadBmpBtn').disabled=false;$('encodeBtn').disabled=false;$('downloadDdsBtn').disabled=false;$('addFshEntryBtn').disabled=!originalFshBytes;});
 $('processBtn').addEventListener('click',()=>{
  if(!sourceImage)return;
  const ctx=preview.getContext('2d',{willReadFrequently:true});ctx.clearRect(0,0,preview.width,preview.height);ctx.drawImage(sourceImage,0,0);
@@ -81,7 +90,7 @@ $('processBtn').addEventListener('click',()=>{
  ctx.putImageData(img,0,0);processedCanvas=document.createElement('canvas');processedCanvas.width=preview.width;processedCanvas.height=preview.height;
  processedCanvas.getContext('2d').putImageData(img,0,0);
  $('alphaInfo').textContent='처리 완료 · 제거 '+removed.toLocaleString()+' px · 반투명 '+partial.toLocaleString()+' px · 유지 '+kept.toLocaleString()+' px';
- $('downloadBtn').disabled=false;$('downloadBmpBtn').disabled=false;$('encodeBtn').disabled=false;
+ $('downloadBtn').disabled=false;$('downloadBmpBtn').disabled=false;$('encodeBtn').disabled=false;$('downloadDdsBtn').disabled=false;$('addFshEntryBtn').disabled=!originalFshBytes;
 });
 $('downloadBtn').addEventListener('click',()=>{
  if(!processedCanvas)return;processedCanvas.toBlob(blob=>{if(!blob)return;const a=document.createElement('a'),url=URL.createObjectURL(blob);a.href=url;a.download='fsh_studio_keyed.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)},'image/png');
@@ -112,6 +121,15 @@ function downsampleRgba(src,w,h){
  for(let y=0;y<nh;y++)for(let x=0;x<nw;x++)for(let c=0;c<4;c++){let sum=0,n=0;for(let dy=0;dy<2;dy++)for(let dx=0;dx<2;dx++){const sx=Math.min(w-1,x*2+dx),sy=Math.min(h-1,y*2+dy);sum+=src[(sy*w+sx)*4+c];n++;}out[(y*nw+x)*4+c]=Math.round(sum/n);}
  return {data:out,width:nw,height:nh};
 }
+function encodeDxt1Block(px,out,off){
+ const opaque=px.every(p=>p[3]>=128);let lo=[255,255,255],hi=[0,0,0];for(const p of px)for(let c=0;c<3;c++){lo[c]=Math.min(lo[c],p[c]);hi[c]=Math.max(hi[c],p[c]);}
+ let c0=rgb565(...hi),c1=rgb565(...lo);if(opaque){if(c0<=c1){const t=c0;c0=c1;c1=t;}if(c0===c1){if(c0<65535)c0++;else c1--;}}else{if(c0>c1){const t=c0;c0=c1;c1=t;}if(c0===c1&&c0>0)c1=c0-1;}
+ const p0=unpack565(c0),p1=unpack565(c1),pal=[p0,p1];if(opaque)pal.push([0,1,2].map(c=>Math.round((2*p0[c]+p1[c])/3)),[0,1,2].map(c=>Math.round((p0[c]+2*p1[c])/3)));else pal.push([0,1,2].map(c=>Math.round((p0[c]+p1[c])/2)),[0,0,0]);
+ let bits=0n;for(let i=0;i<16;i++){let best=0,bd=Infinity;if(!opaque&&px[i][3]<128)best=3;else for(let k=0;k<(opaque?4:3);k++){let d=0;for(let c=0;c<3;c++){const z=px[i][c]-pal[k][c];d+=z*z;}if(d<bd){bd=d;best=k;}}bits|=BigInt(best)<<BigInt(i*2);}put16le(out,off,c0);put16le(out,off+2,c1);for(let i=0;i<4;i++)out[off+4+i]=Number((bits>>BigInt(i*8))&255n);
+}
+function encodeDxt1Level(imageData,w,h){const pw=Math.ceil(w/4)*4,ph=Math.ceil(h/4)*4,data=imageData.data,out=new Uint8Array((pw/4)*(ph/4)*8);let o=0;for(let by=0;by<ph;by+=4)for(let bx=0;bx<pw;bx+=4){const px=[];for(let y=0;y<4;y++)for(let x=0;x<4;x++){const sx=Math.min(w-1,bx+x),sy=Math.min(h-1,by+y),i=(sy*w+sx)*4;px.push([data[i],data[i+1],data[i+2],data[i+3]]);}encodeDxt1Block(px,out,o);o+=8;}return out;}
+function encodeRgb565Level(imageData,w,h){const out=new Uint8Array(w*h*2),d=imageData.data;for(let i=0;i<w*h;i++)put16le(out,i*2,rgb565(d[i*4],d[i*4+1],d[i*4+2]));return out;}
+function encodeFshMipChain(canvas,code,maxLevels=99){const ctx=canvas.getContext('2d',{willReadFrequently:true});let w=canvas.width,h=canvas.height,im=ctx.getImageData(0,0,w,h),parts=[],dims=[];while(parts.length<maxLevels){parts.push(code===0x61?encodeDxt3Level(im,w,h):code===0x60?encodeDxt1Level(im,w,h):code===0x7e?encodeRgb565Level(im,w,h):(()=>{throw Error('지원하지 않는 원본 포맷입니다.');})());dims.push(w+'x'+h);if((w===1&&h===1)||parts.length>=maxLevels)break;const n=downsampleRgba(im.data,w,h);w=n.width;h=n.height;im={data:n.data};}const out=new Uint8Array(parts.reduce((n,p)=>n+p.length,0));let at=0;for(const p of parts){out.set(p,at);at+=p.length;}return {bytes:out,levels:parts.length,dims};}
 function encodeDxt3MipChain(canvas,maxLevels=99){
  const ctx=canvas.getContext('2d',{willReadFrequently:true});let w=canvas.width,h=canvas.height,im=ctx.getImageData(0,0,w,h),parts=[],dims=[];
  while(parts.length<maxLevels){parts.push(encodeDxt3Level(im,w,h));dims.push(w+'x'+h);if((w===1&&h===1)||parts.length>=maxLevels)break;const n=downsampleRgba(im.data,w,h);w=n.width;h=n.height;im={data:n.data};}
@@ -184,11 +202,11 @@ function parseFshDirectory(bytes){
  for(let i=1;i<sorted.length;i++)if(sorted[i-1].off+sorted[i-1].size>sorted[i].off)throw Error('텍스처 데이터 영역이 겹칩니다.');
  return {entries,dirEnd:p,firstData:sorted.length?sorted[0].off:p};
 }
-function rebuildFshWithDxt3(sourceBytes,entry,encoded){
+function rebuildFshWithEncoded(sourceBytes,entry,encoded){
  const src=new Uint8Array(sourceBytes),parsed=parseFshDirectory(sourceBytes),target=parsed.entries.find(e=>e.recPos===entry.recPos);
  if(!target)throw Error('선택한 디렉터리 항목을 찾을 수 없습니다.');
  const oldHeader=src.slice(target.off,target.off+32),newChunk=new Uint8Array(32+encoded.length);newChunk.set(oldHeader);newChunk.set(encoded,32);
- const dv=new DataView(newChunk.buffer);let d0=dv.getUint32(0,true);d0=(d0&0x0fffff00)|((target.levels-1)<<28)|0x61;dv.setUint32(0,d0>>>0,true);
+ const dv=new DataView(newChunk.buffer);let d0=dv.getUint32(0,true);d0=(d0&0x0fffff00)|((target.levels-1)<<28)|target.code;dv.setUint32(0,d0>>>0,true);
  dv.setUint32(12,newChunk.length,true);
  const sorted=[...parsed.entries].sort((a,b)=>a.off-b.off),outParts=[src.slice(0,parsed.firstData)],updates=[];let cursor=parsed.firstData,outputPos=parsed.firstData,newTargetOffset=-1;
  for(const e of sorted){
@@ -205,7 +223,7 @@ function rebuildFshWithDxt3(sourceBytes,entry,encoded){
  for(const u of updates){writeU32BE(out,u.recPos,u.off);writeU32BE(out,u.recPos+4,u.size);}
  new DataView(out.buffer).setUint32(4,out.length,true);
  const check=parseFshDirectory(out.buffer),verified=check.entries.find(e=>e.name===target.name&&e.off===newTargetOffset);
- if(!verified||verified.code!==0x61||verified.w!==target.w||verified.h!==target.h||verified.levels!==target.levels||verified.size!==newChunk.length)throw Error('재구성 후 검증에 실패했습니다.');
+ if(!verified||verified.code!==target.code||verified.w!==target.w||verified.h!==target.h||verified.levels!==target.levels||verified.size!==newChunk.length)throw Error('재구성 후 검증에 실패했습니다.');
  return out;
 }
 function refreshEntrySelector(entries){
@@ -220,14 +238,14 @@ $('replaceFshBtn').addEventListener('click',()=>{
   if(!processedCanvas||!originalFshBytes)throw Error('이미지와 FSH 파일을 먼저 불러오고 배경 처리를 실행하세요.');
   const e=parsedFshEntries.find(x=>String(x.recPos)===$('replaceEntry').value);if(!e)throw Error('교체 항목을 선택하세요.');
   if(processedCanvas.width!==e.w||processedCanvas.height!==e.h)throw Error('이미지 크기가 다릅니다. 선택 항목: '+e.w+'×'+e.h+' / 이미지: '+processedCanvas.width+'×'+processedCanvas.height);
-  const ctx=processedCanvas.getContext('2d',{willReadFrequently:true}),chain=encodeDxt3MipChain(processedCanvas,e.levels);
+  const chain=encodeFshMipChain(processedCanvas,e.code,e.levels);
   if(chain.levels!==e.levels)throw Error('밉맵 단계 수가 일치하지 않습니다.');
-  rebuiltFshBytes=rebuildFshWithDxt3(originalFshBytes,e,chain.bytes);
+  rebuiltFshBytes=rebuildFshWithEncoded(originalFshBytes,e,chain.bytes);
   const selectedRecPos=e.recPos,readback=parseFshDirectory(rebuiltFshBytes.buffer);
   parsedFshEntries=readback.entries;refreshEntrySelector(parsedFshEntries);
   $('replaceEntry').value=String(selectedRecPos);$('fshPreviewEntry').value=String(selectedRecPos);fshRenderSelected();
   $('downloadFshBtn').disabled=false;
-  $('replaceInfo').textContent='교체 완료 · FSH를 다시 읽어 미리보기 반영까지 확인했습니다 · '+e.name+' · '+e.w+'×'+e.h+' · '+e.levels+' mip · 기존 항목 크기 '+e.size.toLocaleString()+' → '+(32+chain.bytes.length).toLocaleString()+' bytes · 새 FSH '+rebuiltFshBytes.length.toLocaleString()+' bytes';
+  $('replaceInfo').textContent='교체 완료 · 원본 포맷 0x'+e.code.toString(16).toUpperCase()+' 유지 · FSH 재읽기/미리보기 확인 · '+e.name+' · '+e.w+'×'+e.h+' · '+e.levels+' mip · 기존 항목 크기 '+e.size.toLocaleString()+' → '+(32+chain.bytes.length).toLocaleString()+' bytes · 새 FSH '+rebuiltFshBytes.length.toLocaleString()+' bytes';
  }catch(err){rebuiltFshBytes=null;$('downloadFshBtn').disabled=true;$('replaceInfo').textContent='교체 실패: '+err.message;}
 });
 $('downloadFshBtn').addEventListener('click',()=>{
@@ -292,6 +310,13 @@ function fshDecodeEntryToCanvas(bytes,e){
  }else throw Error('아직 지원하지 않는 텍스처 포맷입니다: 0x'+code.toString(16));
  const canvas=document.createElement('canvas');canvas.width=e.w;canvas.height=e.h;
  canvas.getContext('2d').putImageData(new ImageData(pixels,e.w,e.h),0,0);return canvas;
+}
+function parseDdsToCanvas(buffer){
+ const b=new Uint8Array(buffer),v=new DataView(buffer);if(b.length<128||String.fromCharCode(...b.slice(0,4))!=='DDS ')throw Error('올바른 DDS 파일이 아닙니다.');if(v.getUint32(4,true)!==124||v.getUint32(76,true)!==32)throw Error('지원하지 않는 DDS 헤더입니다.');
+ const h=v.getUint32(12,true),w=v.getUint32(16,true),mips=Math.max(1,v.getUint32(28,true)||1),flags=v.getUint32(80,true);if(!w||!h||w>8192||h>8192)throw Error('DDS 이미지 크기가 비정상적입니다.');let code,format;
+ if(flags&4){const four=String.fromCharCode(...b.slice(84,88));if(four==='DXT1'){code=0x60;format='DXT1';}else if(four==='DXT3'){code=0x61;format='DXT3';}else throw Error('DDS는 DXT1/DXT3만 지원합니다: '+four);}
+ else if((flags&0x40)&&v.getUint32(88,true)===16&&v.getUint32(92,true)===0xF800&&v.getUint32(96,true)===0x07E0&&v.getUint32(100,true)===0x001F){code=0x7e;format='RGB565';}else throw Error('DDS 픽셀 포맷을 지원하지 않습니다. DXT1·DXT3·RGB565만 가능합니다.');
+ const payload=b.slice(128),fake=new Uint8Array(32+payload.length);fake.set(payload,32);const canvas=fshDecodeEntryToCanvas(fake.buffer,{off:0,w,h,code,levels:mips,size:payload.length});canvas.ddsFormat=format;return canvas;
 }
 function fshSelectedEntry(){
  const pos=Number($('fshPreviewEntry').value);return parsedFshEntries.find(x=>x.recPos===pos)||null;
